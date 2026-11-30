@@ -8,7 +8,7 @@ public class DungeonHUD : MonoBehaviour
     [SerializeField] private RectTransform _safeArea;
 
     [Header("Oxygen")]
-    [SerializeField] private PlayerOxygen _oxygen;
+    //[SerializeField] private PlayerOxygen _oxygen;
     [SerializeField] private TMP_Text _oxygenText;
     [SerializeField] private RectTransform _oxygenFill;
 
@@ -56,8 +56,8 @@ public class DungeonHUD : MonoBehaviour
     {
         UpdateSafeArea();
 
-        float oxygen = _oxygen.CurrentOxygen;
-        float maxOxygen = _oxygen.MaxOxygen;
+        float oxygen = UserManager.Ins.dungeonInfo.Oxygen;
+        float maxOxygen = UserManager.Ins.dungeonInfo.Oxygen;
         float ratio = maxOxygen > 0f ? Mathf.Clamp01(oxygen / maxOxygen) : 0f;
         _oxygenText.SetText("{0:0}/{1:0}", Mathf.CeilToInt(oxygen), maxOxygen);
         _oxygenText.color = ratio <= 0.2f
