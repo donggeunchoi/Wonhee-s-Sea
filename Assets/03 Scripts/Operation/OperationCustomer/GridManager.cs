@@ -39,6 +39,9 @@ public class GridManager : MonoBehaviour
 
     public Node GetNodeFromWorldPos(Vector3 worldPos)
     {
+        if( grid == null || groundTilemap == null )
+            return null;
+
         Vector3Int cellPos = groundTilemap.WorldToCell(worldPos);
 
         int x = cellPos.x - groundTilemap.cellBounds.xMin;
@@ -67,6 +70,10 @@ public class GridManager : MonoBehaviour
 
                 if (checkX >= 0 && checkX < gridSize.x && checkY >= 0 && checkY < gridSize.y)
                 {
+                    // 대각선 양옆이 막혀 있으면 장애물 모서리를 통과할 수 없다.
+                    if( x != 0 && y != 0 && ( grid[ node.gridPos.x + x, node.gridPos.y ].walkable == false || grid[ node.gridPos.x, node.gridPos.y + y ].walkable == false ) )
+                        continue;
+
                     neighbors.Add(grid[checkX, checkY]);
                 }
             }

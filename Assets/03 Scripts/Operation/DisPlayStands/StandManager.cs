@@ -4,34 +4,22 @@ using System.Collections.Generic;
 using UnityEngine;
 
 
-public class StandManager : MonoBehaviour
+public class StandManager : Singleton<StandManager>
 {// 매대를 전체적으로 관리하기 위한 .cs
     //스텐드타입 
-    public enum StandType
-    {
-        Sashimi,
-        Rice,
-        Assemble,
-        Plate,
-        Sell,
-        Cashier
-    }
     //매대 인터페이스
     public interface IStand
     {
-        StandType Type { get; }
+        int StandId { get; }
+        Transform EmployeeWorkPoint { get; }
+        EOperationStandType Type { get; }
         bool IsBusy { get; }
         float progress { get; }
         void Interact(StandContext context);
     }
-    public static StandManager Ins { get; private set; }
 
     [SerializeField] private List<IStand> _stands = new List<IStand>();
 
-    private void Awake()
-    {
-        Ins = this;
-    }
 
     public void Register(IStand stand)
     {
@@ -128,6 +116,24 @@ public class StandManager : MonoBehaviour
 
     public class StandContext
     {
+        public Inventory inventory;
+    }
 
+    public IStand GetStandByID(int standId)
+    {
+        if (standId <= 0)
+            return null;
+
+        foreach (var stand in _stands)
+        {
+            var component = stand as MonoBehaviour;
+            if (component == null || component.isActiveAndEnabled == false)
+                continue;
+
+            if (stand.StandId == standId)
+                return stand;
+        }
+
+        return null;
     }
 }

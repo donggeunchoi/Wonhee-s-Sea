@@ -106,6 +106,9 @@ public class Inventory : MonoBehaviour
         if (amount <= 0)
             return true;
 
+        if( CanAdd( itemId, amount ) == false )
+            return false;
+
         int before = CountOf(itemId);
         int left = amount;
 
@@ -153,6 +156,53 @@ public class Inventory : MonoBehaviour
         if (useHeadStackVisual && added > 0)
             VisualAdd(itemId, added);
 
+        OnChange?.Invoke();
+        return true;
+    }
+
+    public bool CanAdd( string itemId, int amount )
+    {
+        if( string.IsNullOrEmpty( itemId ) )
+            return false;
+
+        if( amount <= 0 )
+            return true;
+
+        long space = 0;
+        foreach( var slot in Slots )
+        {
+            if( slot.IsEmpty )
+                space += Mathf.Max( 0, defaultMaxStack );
+            else if( slot.itemId == itemId )
+                space += Mathf.Max( 0, defaultMaxStack - slot.count );
+
+            if( space >= amount )
+                return true;
+        }
+
+        return false;
+    }
+
+    // 직원 초기화에서만 호출한다. 플레이어와 손님의 기존 설정은 유지한다.
+    public bool SetCarryCapacity( int slotCount, int maxStack )
+    {
+        if( slotCount <= 0 || maxStack <= 0 )
+            return false;
+
+        foreach( var slot in Slots )
+        {
+            if( slot.IsEmpty == false )
+                return false;
+        }
+
+        Slots.Clear();
+        startSlot = slotCount;
+        defaultMaxStack = maxStack;
+
+        for( int i = 0; i < slotCount; i++ )
+            Slots.Add( new ItemStack() );
+
+        SyncVisualFromSlots();
         OnChange?.Invoke();
         return true;
     }

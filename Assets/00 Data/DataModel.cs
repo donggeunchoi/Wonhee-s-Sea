@@ -4,19 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 
-public enum EquipmentType
-{
-    Weapon
-}
 
-public enum StandType
-{
-    CuttingBoard,
-    RiceCooker,
-    CounterTop,
-    DisplayStand,
-    SalesStand
-}
 
 
 

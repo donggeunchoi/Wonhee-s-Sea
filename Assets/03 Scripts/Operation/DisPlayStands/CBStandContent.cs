@@ -3,12 +3,28 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class CBStandContent : MonoBehaviour
+public class CBStandContent : MonoBehaviour, StandManager.IStand
 {
     [Header("스텐드ID")]
     [SerializeField]
     int standID;
-    
+
+    [Header("시설 타입")]
+    [SerializeField]
+    private EOperationStandType standType;
+
+    [Header("직원 작업 위치")]
+    [SerializeField]
+    private Transform transEmployeeWorkPoint;
+
+    public int StandId => standID;
+    public Transform EmployeeWorkPoint => transEmployeeWorkPoint;
+    public EOperationStandType Type => standType;
+    public bool IsBusy => isProcessing;
+
+    // 현재 제작 진행률 계산은 구현하지 않은 상태다.
+    public float progress => 0f;
+
     [Header("출력 표시 - 월드 오브젝트 쌓기")]
     [SerializeField] private bool useWorldStack = true;
     [SerializeField] private int worldMaxVisible;
@@ -51,8 +67,20 @@ public class CBStandContent : MonoBehaviour
     void Awake()
     {
         FirstInit();
+    }
 
+    private void Start()
+    {
+        if( standRecipeData == null )
+            return;
 
+        if (StandManager.Ins == null)
+        {
+            Debug.LogError($"제작대를 등록할 StandManager가 없습니다. StandID: {standID}", this);
+            return;
+        }
+
+        StandManager.Ins.Register(this);
         //데이터값 잘 들어가고 있음.
         // Debug.LogWarning($"스텐드 ID : {standData.standId}, 이름 : {standData.name}");
     }
@@ -105,16 +133,51 @@ public class CBStandContent : MonoBehaviour
         // 2. 인벤토리에서 재료를 버퍼로 이동
         DepositInputFromInventory(inv);
 
-        // 3. 현재 생산 중이면 여기까지
-        if (isProcessing)
+        TryStartProcess();
+    }
+
+    public int GetInputSpace( string itemId )
+    {
+        if( standRecipeData == null || string.IsNullOrEmpty( itemId ) || recipeInputDatas == null )
+            return 0;
+
+        foreach( var req in recipeInputDatas )
+        {
+            if( req == null || req.inputItemId1 <= 0 || req.inputCount <= 0 || req.inputItemId1.ToString() != itemId )
+                continue;
+
+            return Mathf.Max( 0, req.inputCount * Mathf.Max( 1, maxInputCraftCount ) - GetBufferedCount( itemId ) );
+        }
+
+        return 0;
+    }
+
+    // 완성품을 회수하지 않고 지정된 재료만 투입한다.
+    public bool TryDepositInput( Inventory inventory, string itemId, int amount )
+    {
+        if( inventory == null || amount <= 0 || GetInputSpace( itemId ) < amount || inventory.Has( itemId, amount ) == false )
+            return false;
+
+        // Inventory 변경 알림 전에 시설의 재료 수량을 반영한다.
+        AddToBuffer( itemId, amount );
+
+        if( inventory.TryRemove( itemId, amount ) == false )
+        {
+            inputBuffer[ itemId ] -= amount;
+            return false;
+        }
+
+        TryStartProcess();
+        return true;
+    }
+
+    private void TryStartProcess()
+    {
+        if( isProcessing || CanConsumeInputForOneCraft() == false )
             return;
 
-        // 4. 1회 제작 가능하면 생산 시작
-        if (CanConsumeInputForOneCraft())
-        {
-            ConsumeInputForOneCraft();
-            StartCoroutine(CoProcess());
-        }
+        ConsumeInputForOneCraft();
+        StartCoroutine( CoProcess() );
     }
 
     private void DepositInputFromInventory(Inventory inv)
@@ -318,6 +381,20 @@ public class CBStandContent : MonoBehaviour
 
         EnsurePool(prefabsprite, visible);
         SetPoolActiveCount(visible);
+    }
+
+    public void Interact(StandManager.StandContext context)
+    {
+        if (context == null || context.inventory == null)
+            return;
+
+        Interact(context.inventory);
+    }
+
+    private void OnDestroy()
+    {
+        if (StandManager.Ins != null)
+            StandManager.Ins.Unregister(this);
     }
 
     private void EnsurePool(Sprite sprite, int needCount)

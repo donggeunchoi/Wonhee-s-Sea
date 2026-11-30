@@ -6,7 +6,6 @@ namespace _03_Scripts.UI
 {
     public class MenuController : MonoBehaviour
     {
-        public enum MenuType { Shop, Town, Dungeon }
 
         [System.Serializable]
         public class MenuVisual

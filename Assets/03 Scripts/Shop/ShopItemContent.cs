@@ -129,6 +129,11 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
                 backendManager.OnTossFish.OnNext( itemID.ToString() );
                 break;
             }
+            case EItemType.Employee:
+            {
+                UserManager.Ins.OnRefreshEmployee.OnNext(true);
+            }
+            break;
             case EItemType.Weapon:
             case EItemType.Skin:
             {

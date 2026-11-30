@@ -1,12 +1,6 @@
 using UnityEngine.UI;
 using UnityEngine;
 
-public enum Shop_Category_UIState
-{
-    Stand,
-    Equipment,
-    Employee
-}
 
 public class Shop_PanelManager : MonoBehaviour
 {

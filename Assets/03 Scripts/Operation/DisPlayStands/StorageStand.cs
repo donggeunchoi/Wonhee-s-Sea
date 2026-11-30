@@ -34,6 +34,10 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
     [Header("손님 대기 위치")]
     [SerializeField] private Transform customerWaitPoint;
 
+    [Header("직원 작업 위치")]
+    [SerializeField]
+    private Transform transEmployeeWorkPoint;
+
     [Header("손님 대기열")]
     [SerializeField] private List<CustomerNPC> lineWaiters = new List<CustomerNPC>();
 
@@ -42,6 +46,8 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
     [SerializeField] private Vector3 queueDirection = Vector3.down;
 
     public Transform CustomerWaitPoint => customerWaitPoint;
+    public int StandId => standID;
+    public Transform EmployeeWorkPoint => transEmployeeWorkPoint;
 
     private int COLUMN = 5;
     private Sprite cachedPrefab;
@@ -61,7 +67,7 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
 
     public int FreeSpace => Mathf.Max(0, maxCapacity - current);
 
-    public StandManager.StandType Type => StandManager.StandType.Sell;
+    public EOperationStandType Type => EOperationStandType.Sell;
     public bool IsBusy { get; private set; }
     public float progress => 0f;
 

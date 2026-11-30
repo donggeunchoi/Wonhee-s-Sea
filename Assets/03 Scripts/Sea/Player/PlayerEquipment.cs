@@ -4,12 +4,6 @@ using UnityEngine;
 
 public class PlayerEquipment : MonoBehaviour
 {
-    public enum WeaponKind
-    {
-        Dagger,
-        Harpoon,
-        SMG
-    }
 
     private PlayerRoot _owner;
 

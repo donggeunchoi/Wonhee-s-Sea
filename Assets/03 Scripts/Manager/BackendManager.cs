@@ -24,6 +24,7 @@ public class BackendManager : Singleton<BackendManager>
     public List<StandRecipeInputData> standRecipeInputDatas = new List<StandRecipeInputData>();
     public List<DisplayStandData> displayStandDatas = new List<DisplayStandData>();
     public List<StoreData> storeDatas = new List<StoreData>();
+    public List<EmployeeRouteData> employeeRouteDatas = new List<EmployeeRouteData>();
 
     public Subject<bool> OnInitBackEnd = new Subject<bool>();
     public Subject<bool> OnBackEndLogin = new Subject<bool>();
@@ -48,6 +49,7 @@ public class BackendManager : Singleton<BackendManager>
     [SerializeField] private string standRecipeInputChartFileId = "";
     [SerializeField] private string displayStandChartFileId = "";
     [SerializeField] private string storeDataId = "";
+    [SerializeField] string employeeRouteDataID = "";
 
     public Subject<bool> OnChangedLoginGoogle = new Subject<bool>();
 
@@ -628,6 +630,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         isSuccess &= LoadStandRecipeInputChart();
         isSuccess &= LoadDisplayStandChart();
         isSuccess &= LoadStoreDataChart();
+        isSuccess &= LoadEmployeeRouteDataChart();
         OnLoadAllChartData.OnNext(isSuccess);
     }
 
@@ -871,6 +874,28 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         }
         JsonManager.Ins.SetJson<StoreData>(storeDatas);
         Debug.Log($"[Backend] DisplayStand chart load success : {storeDatas.Count}");
+        return true;
+    }
+
+    bool LoadEmployeeRouteDataChart()
+    {
+        employeeRouteDatas.Clear();
+        JsonData rows = GetChartRows(employeeRouteDataID, "employeeRouteDatas");
+        if (rows == null)
+            return false;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            JsonData row = rows[i];
+            EmployeeRouteData data = new EmployeeRouteData();
+            data.RouteID = GetInt(row, "RouteID");
+            data.EmployeeType= GetInt(row, "EmployeeType");
+            data.SourceStandID = GetInt(row, "SourceStandID");
+            data.TargetStandID = GetInt(row, "TargetStandID");
+            data.ItmeID = GetInt(row, "ItmeID");
+            employeeRouteDatas.Add(data);
+        }
+        JsonManager.Ins.SetJson<EmployeeRouteData>(employeeRouteDatas);
+        Debug.Log($"[Backend] DisplayStand chart load success : {employeeRouteDatas.Count}");
         return true;
     }
 

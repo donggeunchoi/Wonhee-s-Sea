@@ -3,8 +3,16 @@ using System.Collections.Generic;
 using UniRx;
 using UnityEngine;
 
-public class Container : MonoBehaviour
+public class Container : MonoBehaviour, StandManager.IStand
 {
+    [Header("시설 ID")]
+    [SerializeField]
+    private int standID;
+
+    [Header("직원 작업 위치")]
+    [SerializeField]
+    private Transform transEmployeeWorkPoint;
+
     [Header("보관 옵션")]
     [SerializeField]
     private int maxCapacity;
@@ -34,12 +42,29 @@ public class Container : MonoBehaviour
     private ItemRuntimeDatabase itemRuntimeDatabase;
 
     private readonly Dictionary<string, FishSlotUI> fishSlots = new Dictionary<string, FishSlotUI>();
+    // 직원 소지품은 배달 전까지 창고 재고의 예약 표시로만 사용한다.
+    private readonly Dictionary<Inventory, string> dicReservedItems = new Dictionary<Inventory, string>();
+    public int StandId => standID;
+    public Transform EmployeeWorkPoint => transEmployeeWorkPoint;
+    public EOperationStandType Type => EOperationStandType.Storage;
+
+    // 창고는 제작 작업을 진행하지 않으므로 대기 상태와 진행률은 고정한다.
+    public bool IsBusy => false;
+    public float progress => 0f;
 
     private void Start()
     {
         InitializeItemDatabase();
         InitializeSlots();
         SubscribeContainerEvent();
+
+        if (StandManager.Ins == null)
+        {
+            Debug.LogError($"창고를 등록할 StandManager가 없습니다. StandID: {standID}", this);
+            return;
+        }
+
+        StandManager.Ins.Register(this);
     }
 
     private void InitializeItemDatabase()
@@ -151,6 +176,82 @@ public class Container : MonoBehaviour
         slot.FirstInit(fishSprite, fishId, fishCount, ReceiveItem);
     }
 
+    public int GetAvailableCount( string itemId )
+    {
+        var items = GetContainer( itemId );
+        if( items == null || items.TryGetValue( "D" + itemId, out int count ) == false )
+            return 0;
+
+        foreach( var reserved in dicReservedItems )
+        {
+            if( reserved.Value == itemId )
+                count--;
+        }
+
+        return Mathf.Max( 0, count );
+    }
+
+    public bool TryReserveItem( Inventory inventory, string itemId )
+    {
+        if( inventory == null || string.IsNullOrEmpty( itemId ) || dicReservedItems.ContainsKey( inventory ) )
+            return false;
+
+        if( GetAvailableCount( itemId ) <= 0 || inventory.CanAdd( itemId, 1 ) == false )
+            return false;
+
+        dicReservedItems.Add( inventory, itemId );
+
+        if( inventory.TryAdd( itemId, 1 ) == false )
+        {
+            dicReservedItems.Remove( inventory );
+            return false;
+        }
+
+        RefreshSlot( itemId );
+        return true;
+    }
+
+    public void CancelReservation( Inventory inventory )
+    {
+        if( inventory == null || dicReservedItems.TryGetValue( inventory, out string itemId ) == false )
+            return;
+
+        dicReservedItems.Remove( inventory );
+        inventory.TryRemove( itemId, 1 );
+        RefreshSlot( itemId );
+    }
+
+    // 목적지 투입이 성공한 경우에만 창고 차감 확정 및 저장을 수행한다.
+    public bool TryCompleteDelivery( Inventory inventory, string itemId, Func<bool> deposit )
+    {
+        if( inventory == null || deposit == null || BackendManager.Ins == null || dicReservedItems.TryGetValue( inventory, out string reservedItemId ) == false || reservedItemId != itemId )
+            return false;
+
+        var items = GetContainer( itemId );
+        string key = "D" + itemId;
+        if( items == null || items.TryGetValue( key, out int count ) == false || count <= 0 || inventory.CountOf( itemId ) != 1 )
+            return false;
+
+        if( count == 1 )
+            items.Remove( key );
+        else
+            items[ key ] = count - 1;
+
+        dicReservedItems.Remove( inventory );
+
+        if( deposit() == false )
+        {
+            items.TryGetValue( key, out int remainCount );
+            items[ key ] = remainCount + 1;
+            dicReservedItems[ inventory ] = itemId;
+            return false;
+        }
+
+        RefreshSlot( itemId );
+        BackendManager.Ins.SaveData();
+        return true;
+    }
+
     private void ReceiveItem( string itemId )
     {
         if( playerInventory == null )
@@ -166,6 +267,9 @@ public class Container : MonoBehaviour
             RemoveSlot( itemId );
             return;
         }
+
+        if( GetAvailableCount( itemId ) <= 0 )
+            return;
 
         if( count == 1 )
             items.Remove( key );
@@ -192,7 +296,7 @@ public class Container : MonoBehaviour
             return;
         }
 
-        CreateOrUpdateSlot( itemId, count );
+        CreateOrUpdateSlot( itemId, GetAvailableCount( itemId ) );
     }
 
     private void RemoveSlot(string fishId)
@@ -204,6 +308,12 @@ public class Container : MonoBehaviour
             Destroy(slot.gameObject);
 
         fishSlots.Remove(fishId);
+    }
+
+    private void OnDestroy()
+    {
+        if (StandManager.Ins != null)
+            StandManager.Ins.Unregister(this);
     }
 
     private void ClearSlots()
@@ -226,6 +336,11 @@ public class Container : MonoBehaviour
             return fishKey.Substring(1);
 
         return fishKey;
+    }
+
+    public void Interact(StandManager.StandContext context)
+    {
+        Interact();
     }
 
     public void Interact()
