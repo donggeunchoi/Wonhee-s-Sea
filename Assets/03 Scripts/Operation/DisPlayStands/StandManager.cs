@@ -18,6 +18,20 @@ public class StandManager : Singleton<StandManager>
         void Interact(StandContext context);
     }
 
+    public interface IEmployeeSource : IStand
+    {
+        int GetAvailableCount( string itemId );
+        bool TryReserveItem( Inventory inventory, string itemId );
+        void CancelReservation( Inventory inventory );
+        bool TryCompleteDelivery( Inventory inventory, string itemId, Func<bool> deposit );
+    }
+
+    public interface IEmployeeTarget : IStand
+    {
+        int GetInputSpace( string itemId );
+        bool TryDepositInput( Inventory inventory, string itemId, int amount );
+    }
+
     [SerializeField] private List<IStand> _stands = new List<IStand>();
 
 

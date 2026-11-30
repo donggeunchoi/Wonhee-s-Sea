@@ -54,6 +54,18 @@ public class Inventory : MonoBehaviour
     public int Capacity => Slots.Count;
     public int VisualCount => visualStack.Count;
 
+    public string GetPickupDebugInfo( string itemId )
+    {
+        int totalCount = 0;
+        foreach( var slot in Slots )
+        {
+            if( slot.IsEmpty == false )
+                totalCount += slot.count;
+        }
+
+        return $"Slots:{Slots.Count}, MaxStack:{defaultMaxStack}, Total:{totalCount}, ItemCount:{CountOf( itemId )}, CanAdd:{CanAdd( itemId, 1 )}, VisualCount:{VisualCount}, ShowVisual:{useHeadStackVisual}, AssetManager:{itemAssetManager != null}, StackRoot:{stackRoot != null}";
+    }
+
     private void Awake()
     {
         Slots = new List<ItemStack>(startSlot);

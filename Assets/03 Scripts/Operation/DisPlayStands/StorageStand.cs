@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.U2D;
 using UnityEngine.UI;
 
-public class StorageStand : MonoBehaviour, StandManager.IStand
+public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
 {
     [Header("스텐드 ID")]
     [SerializeField]
@@ -157,11 +157,38 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
 
         int toDeposit = Mathf.Min(have, space);
 
-        if (!inv.TryRemove(sellingItemId, toDeposit))
-            return;
+        TryDepositInput( inv, sellingItemId, toDeposit );
+    }
 
-        current += toDeposit;
+    public int GetInputSpace( string itemId )
+    {
+        if( string.IsNullOrEmpty( itemId ) || SellItemId != itemId )
+            return 0;
+
+        return FreeSpace;
+    }
+
+    public bool TryDepositInput( Inventory inventory, string itemId, int amount )
+    {
+        if( inventory == null || amount <= 0 || GetInputSpace( itemId ) < amount || inventory.Has( itemId, amount ) == false )
+            return false;
+
+        current += amount;
+
+        if( inventory.TryRemove( itemId, amount ) == false )
+        {
+            current -= amount;
+            return false;
+        }
+
         RefreshAll();
+        return true;
+    }
+
+    private void OnDestroy()
+    {
+        if( StandManager.Ins != null )
+            StandManager.Ins.Unregister( this );
     }
 
     public void Interact(StandManager.StandContext context)

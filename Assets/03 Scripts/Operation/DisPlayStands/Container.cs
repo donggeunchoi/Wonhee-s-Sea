@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UniRx;
 using UnityEngine;
 
-public class Container : MonoBehaviour, StandManager.IStand
+public class Container : MonoBehaviour, StandManager.IEmployeeSource
 {
     [Header("시설 ID")]
     [SerializeField]

@@ -32,10 +32,10 @@ public class Employee : MonoBehaviour
     private float nextWorkTime;
     private Transform transSourceWorkPoint;
     private Transform transTargetWorkPoint;
-    private Container sourceContainer;
-    private CBStandContent targetStand;
-    private Container reservedContainer;
-    private Container standbyContainer;
+    private StandManager.IEmployeeSource sourceStand;
+    private StandManager.IEmployeeTarget targetStand;
+    private StandManager.IEmployeeSource reservedSource;
+    private StandManager.IEmployeeSource standbySource;
     private Transform transStandbyWorkPoint;
     private int standbyRouteIndex = -1;
     private readonly List<EmployeeRouteData> routeDatas = new List<EmployeeRouteData>();
@@ -157,7 +157,7 @@ public class Employee : MonoBehaviour
             return;
         }
 
-        standbyContainer = null;
+        standbySource = null;
         transStandbyWorkPoint = null;
         standbyRouteIndex = -1;
         workState = EWorkState.MoveToSource;
@@ -173,11 +173,11 @@ public class Employee : MonoBehaviour
         for( int i = 0; i < routeDatas.Count; i++ )
         {
             int index = ( nextRouteIndex + i ) % routeDatas.Count;
-            var source = StandManager.Ins.GetStandByID( routeDatas[ index ].SourceStandID ) as Container;
+            var source = StandManager.Ins.GetStandByID( routeDatas[ index ].SourceStandID ) as StandManager.IEmployeeSource;
             if( source == null || source.EmployeeWorkPoint == null )
                 continue;
 
-            standbyContainer = source;
+            standbySource = source;
             transStandbyWorkPoint = source.EmployeeWorkPoint;
             standbyRouteIndex = index;
             workState = EWorkState.MoveToStandby;
@@ -188,17 +188,17 @@ public class Employee : MonoBehaviour
 
     private bool HasStandbySource()
     {
-        if( StandManager.Ins == null || standbyContainer == null || transStandbyWorkPoint == null )
+        if( StandManager.Ins == null || standbySource == null || transStandbyWorkPoint == null )
             return false;
 
-        return StandManager.Ins.GetStandByID( standbyContainer.StandId ) as Container == standbyContainer && standbyContainer.EmployeeWorkPoint == transStandbyWorkPoint;
+        return StandManager.Ins.GetStandByID( standbySource.StandId ) as StandManager.IEmployeeSource == standbySource && standbySource.EmployeeWorkPoint == transStandbyWorkPoint;
     }
 
     private bool CanWork( EmployeeRouteData route )
     {
-        // 현재 구현 범위는 창고에서 CB 제작대로 재료를 운반하는 경로다.
-        var source = StandManager.Ins.GetStandByID( route.SourceStandID ) as Container;
-        var target = StandManager.Ins.GetStandByID( route.TargetStandID ) as CBStandContent;
+        // 출발 시설의 예약 수령과 목적 시설의 재료 투입 가능 여부를 함께 확인한다.
+        var source = StandManager.Ins.GetStandByID( route.SourceStandID ) as StandManager.IEmployeeSource;
+        var target = StandManager.Ins.GetStandByID( route.TargetStandID ) as StandManager.IEmployeeTarget;
         if( source == null || target == null || source.EmployeeWorkPoint == null || target.EmployeeWorkPoint == null )
             return false;
 
@@ -206,7 +206,7 @@ public class Employee : MonoBehaviour
         if( source.GetAvailableCount( itemId ) <= 0 || target.GetInputSpace( itemId ) <= 0 || inventory.CanAdd( itemId, 1 ) == false )
             return false;
 
-        sourceContainer = source;
+        sourceStand = source;
         targetStand = target;
         transSourceWorkPoint = source.EmployeeWorkPoint;
         transTargetWorkPoint = target.EmployeeWorkPoint;
@@ -215,10 +215,10 @@ public class Employee : MonoBehaviour
 
     private bool HasCurrentStands()
     {
-        if( CurrentRoute == null || StandManager.Ins == null || sourceContainer == null || targetStand == null || transSourceWorkPoint == null || transTargetWorkPoint == null )
+        if( CurrentRoute == null || StandManager.Ins == null || sourceStand == null || targetStand == null || transSourceWorkPoint == null || transTargetWorkPoint == null )
             return false;
 
-        return StandManager.Ins.GetStandByID( CurrentRoute.SourceStandID ) as Container == sourceContainer && StandManager.Ins.GetStandByID( CurrentRoute.TargetStandID ) as CBStandContent == targetStand && sourceContainer.EmployeeWorkPoint == transSourceWorkPoint && targetStand.EmployeeWorkPoint == transTargetWorkPoint;
+        return StandManager.Ins.GetStandByID( CurrentRoute.SourceStandID ) as StandManager.IEmployeeSource == sourceStand && StandManager.Ins.GetStandByID( CurrentRoute.TargetStandID ) as StandManager.IEmployeeTarget == targetStand && sourceStand.EmployeeWorkPoint == transSourceWorkPoint && targetStand.EmployeeWorkPoint == transTargetWorkPoint;
     }
 
     private void OnArrived()
@@ -257,9 +257,9 @@ public class Employee : MonoBehaviour
             return;
         }
 
-        // Inventory変更通知中に無効化されても予約を解放できるよう先に記録する。
-        reservedContainer = sourceContainer;
-        if( sourceContainer.TryReserveItem( inventory, itemId ) == false )
+        // Inventory 변경 알림 중 비활성화되더라도 예약을 해제할 수 있도록 먼저 기록한다.
+        reservedSource = sourceStand;
+        if( sourceStand.TryReserveItem( inventory, itemId ) == false )
         {
             CancelDelivery();
             return;
@@ -278,10 +278,10 @@ public class Employee : MonoBehaviour
         if( targetStand.GetInputSpace( itemId ) <= 0 || BackendManager.Ins == null )
             return;
 
-        if( sourceContainer.TryCompleteDelivery( inventory, itemId, () => targetStand.TryDepositInput( inventory, itemId, 1 ) ) == false )
+        if( sourceStand.TryCompleteDelivery( inventory, itemId, () => targetStand.TryDepositInput( inventory, itemId, 1 ) ) == false )
             return;
 
-        reservedContainer = null;
+        reservedSource = null;
         EndRoute();
         workState = EWorkState.Idle;
         nextSearchTime = Time.time + Mathf.Max( 0.1f, searchInterval );
@@ -308,16 +308,16 @@ public class Employee : MonoBehaviour
         if( movement != null )
             movement.StopMove();
 
-        var reserved = reservedContainer;
-        reservedContainer = null;
+        var reserved = reservedSource;
+        reservedSource = null;
 
-        if( reserved != null )
+        if( ( reserved as MonoBehaviour ) != null )
             reserved.CancelReservation( inventory );
         else if( CurrentRoute != null && inventory != null )
             inventory.TryRemove( CurrentRoute.ItmeID.ToString(), 1 );
 
         EndRoute();
-        standbyContainer = null;
+        standbySource = null;
         transStandbyWorkPoint = null;
         standbyRouteIndex = -1;
         workState = EWorkState.Idle;
@@ -399,7 +399,7 @@ public class Employee : MonoBehaviour
         nextRouteIndex = 0;
         currentRouteIndex = -1;
         workState = EWorkState.Idle;
-        standbyContainer = null;
+        standbySource = null;
         transStandbyWorkPoint = null;
         standbyRouteIndex = -1;
         isWorkRequested = false;
@@ -434,7 +434,7 @@ public class Employee : MonoBehaviour
     // 물건을 들고 있다면 배달 또는 복구를 마친 뒤 호출해야 한다.
     public void EndRoute()
     {
-        if( CurrentRoute == null || reservedContainer != null )
+        if( CurrentRoute == null || reservedSource != null )
             return;
 
         nextRouteIndex = ( currentRouteIndex + 1 ) % routeDatas.Count;
@@ -442,7 +442,7 @@ public class Employee : MonoBehaviour
         CurrentRoute = null;
         transSourceWorkPoint = null;
         transTargetWorkPoint = null;
-        sourceContainer = null;
+        sourceStand = null;
         targetStand = null;
     }
 }

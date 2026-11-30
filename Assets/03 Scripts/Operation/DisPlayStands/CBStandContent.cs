@@ -1,9 +1,10 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class CBStandContent : MonoBehaviour, StandManager.IStand
+public class CBStandContent : MonoBehaviour, StandManager.IEmployeeSource, StandManager.IEmployeeTarget
 {
     [Header("스텐드ID")]
     [SerializeField]
@@ -59,6 +60,7 @@ public class CBStandContent : MonoBehaviour, StandManager.IStand
     private int outputStockCount = 0;
 
     private Inventory lastInventory;
+    private readonly Dictionary<Inventory, string> dicReservedOutputs = new Dictionary<Inventory, string>();
 
     // 월드 스택용 풀
     private readonly List<Image> pooled = new List<Image>();
@@ -324,19 +326,81 @@ public class CBStandContent : MonoBehaviour, StandManager.IStand
         if (string.IsNullOrEmpty(outputItemId) || outputStockCount <= 0)
             return;
 
-        while (outputStockCount > 0)
+        while( GetAvailableCount( outputItemId ) > 0 )
         {
+            outputStockCount--;
             bool ok = inv.TryAdd(outputItemId, 1);
             if (!ok)
+            {
+                outputStockCount++;
                 break;
-
-            outputStockCount--;
+            }
         }
 
         if (outputStockCount < 0)
             outputStockCount = 0;
 
         RefreshOutputVisual();
+        TryStartProcess();
+    }
+
+    public int GetAvailableCount( string itemId )
+    {
+        if( string.IsNullOrEmpty( itemId ) || outputItemId != itemId )
+            return 0;
+
+        return Mathf.Max( 0, outputStockCount - dicReservedOutputs.Count );
+    }
+
+    public bool TryReserveItem( Inventory inventory, string itemId )
+    {
+        if( inventory == null || dicReservedOutputs.ContainsKey( inventory ) || GetAvailableCount( itemId ) <= 0 || inventory.CanAdd( itemId, 1 ) == false )
+            return false;
+
+        dicReservedOutputs.Add( inventory, itemId );
+
+        if( inventory.TryAdd( itemId, 1 ) == false )
+        {
+            dicReservedOutputs.Remove( inventory );
+            return false;
+        }
+
+        RefreshOutputVisual();
+        return true;
+    }
+
+    public void CancelReservation( Inventory inventory )
+    {
+        if( inventory == null || dicReservedOutputs.TryGetValue( inventory, out string itemId ) == false )
+            return;
+
+        dicReservedOutputs.Remove( inventory );
+        inventory.TryRemove( itemId, 1 );
+        RefreshOutputVisual();
+    }
+
+    public bool TryCompleteDelivery( Inventory inventory, string itemId, Func<bool> deposit )
+    {
+        if( inventory == null || deposit == null || BackendManager.Ins == null || dicReservedOutputs.TryGetValue( inventory, out string reservedItemId ) == false || reservedItemId != itemId )
+            return false;
+
+        if( outputItemId != itemId || outputStockCount <= 0 || inventory.CountOf( itemId ) != 1 )
+            return false;
+
+        outputStockCount--;
+        dicReservedOutputs.Remove( inventory );
+
+        if( deposit() == false )
+        {
+            outputStockCount++;
+            dicReservedOutputs[ inventory ] = itemId;
+            return false;
+        }
+
+        RefreshOutputVisual();
+        TryStartProcess();
+        BackendManager.Ins.SaveData();
+        return true;
     }
 
     private void RefreshOutputVisual()
@@ -377,7 +441,7 @@ public class CBStandContent : MonoBehaviour, StandManager.IStand
             cachedPrefab = prefabsprite;
         }
 
-        int visible = Mathf.Clamp(outputStockCount, 0, worldMaxVisible);
+        int visible = Mathf.Clamp( GetAvailableCount( outputItemId ), 0, worldMaxVisible );
 
         EnsurePool(prefabsprite, visible);
         SetPoolActiveCount(visible);
@@ -441,4 +505,27 @@ public class CBStandContent : MonoBehaviour, StandManager.IStand
     public int OutputStockCount => outputStockCount;
     public string OutputItemId => outputItemId;
     public int StandID => standID;   
+
+    [ContextMenu( "Debug/Log Pickup State" )]
+    private void LogPickupState()
+    {
+        string itemId = string.IsNullOrEmpty( outputItemId ) ? standRecipeData?.outputItemId.ToString() : outputItemId;
+        Debug.Log( $"[PICKUP] StandID:{standID}, Active:{isActiveAndEnabled}, Recipe:{standRecipeData != null}, Processing:{isProcessing}, OutputID:{outputItemId}, Stock:{outputStockCount}, Reserved:{dicReservedOutputs.Count}, Available:{GetAvailableCount( itemId )}", this );
+
+        foreach( var reserved in dicReservedOutputs )
+        {
+            string owner = reserved.Key != null ? reserved.Key.name : "Destroyed Inventory";
+            Debug.Log( $"[PICKUP] Reservation Owner:{owner}, ItemID:{reserved.Value}", this );
+        }
+
+        foreach( var inventory in FindObjectsOfType<Inventory>() )
+        {
+            if( inventory.GetComponent<CustomerNPC>() != null )
+                continue;
+
+            var employee = inventory.GetComponent<Employee>();
+            string role = employee != null ? $"EmployeeID:{employee.EmployeeID}, State:{employee.WorkState}, Route:{employee.CurrentRoute?.RouteID}" : "Player/Other";
+            Debug.Log( $"[PICKUP] Owner:{inventory.name}, {role}, {inventory.GetPickupDebugInfo( itemId )}", inventory );
+        }
+    }
 }
