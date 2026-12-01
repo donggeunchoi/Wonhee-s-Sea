@@ -6513,7 +6513,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 900003}
         m_TargetAssemblyTypeName: PopupBoxItemInfo, Assembly-CSharp
-        m_MethodName: OnClickUnequip
+        m_MethodName: OnClickEquip
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

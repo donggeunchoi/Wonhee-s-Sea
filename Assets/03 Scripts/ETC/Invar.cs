@@ -260,7 +260,7 @@ public class PDungeonInfo
     public int Speed = 0;
     public int Attack = 10;
     public int HPRegen = 0;
-    public int Oxygen = 0;
+    public int Oxygen = 100;
 
     public void Damaged(int amount)
     {

@@ -8,9 +8,19 @@ public class PathFinding : MonoBehaviour
 
     public List<Node> FindPath(Vector3 startPos, Vector3 targetPos)
     {
+        if( gridManager == null )
+            return null;
+
         // 월드 좌표를 그리드 노드로 변환
         Node startNode = gridManager.GetNodeFromWorldPos(startPos);
         Node targetNode = gridManager.GetNodeFromWorldPos(targetPos);
+
+        if( startNode == null || targetNode == null || startNode.walkable == false || targetNode.walkable == false )
+            return null;
+
+        startNode.gCost = 0;
+        startNode.hCost = GetDistance( startNode, targetNode );
+        startNode.parent = null;
 
         // openSet : 검사 예정 / closedSet : 검사 완료
         List<Node> openSet = new List<Node>();

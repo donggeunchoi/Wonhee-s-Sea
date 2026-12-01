@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.U2D;
 using UnityEngine.UI;
 
-public class StorageStand : MonoBehaviour, StandManager.IStand
+public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
 {
     [Header("스텐드 ID")]
     [SerializeField]
@@ -34,6 +34,10 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
     [Header("손님 대기 위치")]
     [SerializeField] private Transform customerWaitPoint;
 
+    [Header("직원 작업 위치")]
+    [SerializeField]
+    private Transform transEmployeeWorkPoint;
+
     [Header("손님 대기열")]
     [SerializeField] private List<CustomerNPC> lineWaiters = new List<CustomerNPC>();
 
@@ -42,6 +46,8 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
     [SerializeField] private Vector3 queueDirection = Vector3.down;
 
     public Transform CustomerWaitPoint => customerWaitPoint;
+    public int StandId => standID;
+    public Transform EmployeeWorkPoint => transEmployeeWorkPoint;
 
     private int COLUMN = 5;
     private Sprite cachedPrefab;
@@ -61,7 +67,7 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
 
     public int FreeSpace => Mathf.Max(0, maxCapacity - current);
 
-    public StandManager.StandType Type => StandManager.StandType.Sell;
+    public EOperationStandType Type => EOperationStandType.Sell;
     public bool IsBusy { get; private set; }
     public float progress => 0f;
 
@@ -151,11 +157,38 @@ public class StorageStand : MonoBehaviour, StandManager.IStand
 
         int toDeposit = Mathf.Min(have, space);
 
-        if (!inv.TryRemove(sellingItemId, toDeposit))
-            return;
+        TryDepositInput( inv, sellingItemId, toDeposit );
+    }
 
-        current += toDeposit;
+    public int GetInputSpace( string itemId )
+    {
+        if( string.IsNullOrEmpty( itemId ) || SellItemId != itemId )
+            return 0;
+
+        return FreeSpace;
+    }
+
+    public bool TryDepositInput( Inventory inventory, string itemId, int amount )
+    {
+        if( inventory == null || amount <= 0 || GetInputSpace( itemId ) < amount || inventory.Has( itemId, amount ) == false )
+            return false;
+
+        current += amount;
+
+        if( inventory.TryRemove( itemId, amount ) == false )
+        {
+            current -= amount;
+            return false;
+        }
+
         RefreshAll();
+        return true;
+    }
+
+    private void OnDestroy()
+    {
+        if( StandManager.Ins != null )
+            StandManager.Ins.Unregister( this );
     }
 
     public void Interact(StandManager.StandContext context)

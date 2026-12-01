@@ -23,6 +23,22 @@ public class PlayerInteractStand : MonoBehaviour
     private int sameTargetFrameCount;
     private Container activeContainer;
 
+    private void Start()
+    {
+        if( inventory == null )
+            inventory = GetComponent<Inventory>();
+
+        if( inventory == null || UserManager.Ins == null || UserManager.Ins.userInfo == null )
+        {
+            Debug.LogError( "플레이어 인벤토리 또는 유저 데이터가 없습니다.", this );
+            return;
+        }
+
+        // 플레이어 운반량만 적용한다. 직원과 손님의 인벤토리 설정은 변경하지 않는다.
+        if( inventory.SetCarryCapacity( inventory.Capacity, UserManager.Ins.userInfo.maxCarryCount ) == false )
+            Debug.LogError( "플레이어 운반량 초기화에 실패했습니다. 슬롯 수, 운반량 및 기존 소지품을 확인해주세요.", this );
+    }
+
     void Update()
     {
         if (inventory == null)

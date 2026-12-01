@@ -94,3 +94,13 @@ public class StoreData
     public int targetId;
     public int sellCost;
 }
+
+[Serializable]
+public class EmployeeRouteData
+{
+    public int RouteID;
+    public int EmployeeType;
+    public int SourceStandID;
+    public int TargetStandID;
+    public int ItmeID;
+}

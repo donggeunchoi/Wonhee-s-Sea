@@ -1,14 +1,31 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class CBStandContent : MonoBehaviour
+public class CBStandContent : MonoBehaviour, StandManager.IEmployeeSource, StandManager.IEmployeeTarget
 {
     [Header("스텐드ID")]
     [SerializeField]
     int standID;
-    
+
+    [Header("시설 타입")]
+    [SerializeField]
+    private EOperationStandType standType;
+
+    [Header("직원 작업 위치")]
+    [SerializeField]
+    private Transform transEmployeeWorkPoint;
+
+    public int StandId => standID;
+    public Transform EmployeeWorkPoint => transEmployeeWorkPoint;
+    public EOperationStandType Type => standType;
+    public bool IsBusy => isProcessing;
+
+    // 현재 제작 진행률 계산은 구현하지 않은 상태다.
+    public float progress => 0f;
+
     [Header("출력 표시 - 월드 오브젝트 쌓기")]
     [SerializeField] private bool useWorldStack = true;
     [SerializeField] private int worldMaxVisible;
@@ -43,6 +60,7 @@ public class CBStandContent : MonoBehaviour
     private int outputStockCount = 0;
 
     private Inventory lastInventory;
+    private readonly Dictionary<Inventory, string> dicReservedOutputs = new Dictionary<Inventory, string>();
 
     // 월드 스택용 풀
     private readonly List<Image> pooled = new List<Image>();
@@ -51,8 +69,20 @@ public class CBStandContent : MonoBehaviour
     void Awake()
     {
         FirstInit();
+    }
 
+    private void Start()
+    {
+        if( standRecipeData == null )
+            return;
 
+        if (StandManager.Ins == null)
+        {
+            Debug.LogError($"제작대를 등록할 StandManager가 없습니다. StandID: {standID}", this);
+            return;
+        }
+
+        StandManager.Ins.Register(this);
         //데이터값 잘 들어가고 있음.
         // Debug.LogWarning($"스텐드 ID : {standData.standId}, 이름 : {standData.name}");
     }
@@ -105,16 +135,51 @@ public class CBStandContent : MonoBehaviour
         // 2. 인벤토리에서 재료를 버퍼로 이동
         DepositInputFromInventory(inv);
 
-        // 3. 현재 생산 중이면 여기까지
-        if (isProcessing)
+        TryStartProcess();
+    }
+
+    public int GetInputSpace( string itemId )
+    {
+        if( standRecipeData == null || string.IsNullOrEmpty( itemId ) || recipeInputDatas == null )
+            return 0;
+
+        foreach( var req in recipeInputDatas )
+        {
+            if( req == null || req.inputItemId1 <= 0 || req.inputCount <= 0 || req.inputItemId1.ToString() != itemId )
+                continue;
+
+            return Mathf.Max( 0, req.inputCount * Mathf.Max( 1, maxInputCraftCount ) - GetBufferedCount( itemId ) );
+        }
+
+        return 0;
+    }
+
+    // 완성품을 회수하지 않고 지정된 재료만 투입한다.
+    public bool TryDepositInput( Inventory inventory, string itemId, int amount )
+    {
+        if( inventory == null || amount <= 0 || GetInputSpace( itemId ) < amount || inventory.Has( itemId, amount ) == false )
+            return false;
+
+        // Inventory 변경 알림 전에 시설의 재료 수량을 반영한다.
+        AddToBuffer( itemId, amount );
+
+        if( inventory.TryRemove( itemId, amount ) == false )
+        {
+            inputBuffer[ itemId ] -= amount;
+            return false;
+        }
+
+        TryStartProcess();
+        return true;
+    }
+
+    private void TryStartProcess()
+    {
+        if( isProcessing || CanConsumeInputForOneCraft() == false )
             return;
 
-        // 4. 1회 제작 가능하면 생산 시작
-        if (CanConsumeInputForOneCraft())
-        {
-            ConsumeInputForOneCraft();
-            StartCoroutine(CoProcess());
-        }
+        ConsumeInputForOneCraft();
+        StartCoroutine( CoProcess() );
     }
 
     private void DepositInputFromInventory(Inventory inv)
@@ -261,19 +326,81 @@ public class CBStandContent : MonoBehaviour
         if (string.IsNullOrEmpty(outputItemId) || outputStockCount <= 0)
             return;
 
-        while (outputStockCount > 0)
+        while( GetAvailableCount( outputItemId ) > 0 )
         {
+            outputStockCount--;
             bool ok = inv.TryAdd(outputItemId, 1);
             if (!ok)
+            {
+                outputStockCount++;
                 break;
-
-            outputStockCount--;
+            }
         }
 
         if (outputStockCount < 0)
             outputStockCount = 0;
 
         RefreshOutputVisual();
+        TryStartProcess();
+    }
+
+    public int GetAvailableCount( string itemId )
+    {
+        if( string.IsNullOrEmpty( itemId ) || outputItemId != itemId )
+            return 0;
+
+        return Mathf.Max( 0, outputStockCount - dicReservedOutputs.Count );
+    }
+
+    public bool TryReserveItem( Inventory inventory, string itemId )
+    {
+        if( inventory == null || dicReservedOutputs.ContainsKey( inventory ) || GetAvailableCount( itemId ) <= 0 || inventory.CanAdd( itemId, 1 ) == false )
+            return false;
+
+        dicReservedOutputs.Add( inventory, itemId );
+
+        if( inventory.TryAdd( itemId, 1 ) == false )
+        {
+            dicReservedOutputs.Remove( inventory );
+            return false;
+        }
+
+        RefreshOutputVisual();
+        return true;
+    }
+
+    public void CancelReservation( Inventory inventory )
+    {
+        if( inventory == null || dicReservedOutputs.TryGetValue( inventory, out string itemId ) == false )
+            return;
+
+        dicReservedOutputs.Remove( inventory );
+        inventory.TryRemove( itemId, 1 );
+        RefreshOutputVisual();
+    }
+
+    public bool TryCompleteDelivery( Inventory inventory, string itemId, Func<bool> deposit )
+    {
+        if( inventory == null || deposit == null || BackendManager.Ins == null || dicReservedOutputs.TryGetValue( inventory, out string reservedItemId ) == false || reservedItemId != itemId )
+            return false;
+
+        if( outputItemId != itemId || outputStockCount <= 0 || inventory.CountOf( itemId ) != 1 )
+            return false;
+
+        outputStockCount--;
+        dicReservedOutputs.Remove( inventory );
+
+        if( deposit() == false )
+        {
+            outputStockCount++;
+            dicReservedOutputs[ inventory ] = itemId;
+            return false;
+        }
+
+        RefreshOutputVisual();
+        TryStartProcess();
+        BackendManager.Ins.SaveData();
+        return true;
     }
 
     private void RefreshOutputVisual()
@@ -314,10 +441,24 @@ public class CBStandContent : MonoBehaviour
             cachedPrefab = prefabsprite;
         }
 
-        int visible = Mathf.Clamp(outputStockCount, 0, worldMaxVisible);
+        int visible = Mathf.Clamp( GetAvailableCount( outputItemId ), 0, worldMaxVisible );
 
         EnsurePool(prefabsprite, visible);
         SetPoolActiveCount(visible);
+    }
+
+    public void Interact(StandManager.StandContext context)
+    {
+        if (context == null || context.inventory == null)
+            return;
+
+        Interact(context.inventory);
+    }
+
+    private void OnDestroy()
+    {
+        if (StandManager.Ins != null)
+            StandManager.Ins.Unregister(this);
     }
 
     private void EnsurePool(Sprite sprite, int needCount)
@@ -364,4 +505,27 @@ public class CBStandContent : MonoBehaviour
     public int OutputStockCount => outputStockCount;
     public string OutputItemId => outputItemId;
     public int StandID => standID;   
+
+    [ContextMenu( "Debug/Log Pickup State" )]
+    private void LogPickupState()
+    {
+        string itemId = string.IsNullOrEmpty( outputItemId ) ? standRecipeData?.outputItemId.ToString() : outputItemId;
+        Debug.Log( $"[PICKUP] StandID:{standID}, Active:{isActiveAndEnabled}, Recipe:{standRecipeData != null}, Processing:{isProcessing}, OutputID:{outputItemId}, Stock:{outputStockCount}, Reserved:{dicReservedOutputs.Count}, Available:{GetAvailableCount( itemId )}", this );
+
+        foreach( var reserved in dicReservedOutputs )
+        {
+            string owner = reserved.Key != null ? reserved.Key.name : "Destroyed Inventory";
+            Debug.Log( $"[PICKUP] Reservation Owner:{owner}, ItemID:{reserved.Value}", this );
+        }
+
+        foreach( var inventory in FindObjectsOfType<Inventory>() )
+        {
+            if( inventory.GetComponent<CustomerNPC>() != null )
+                continue;
+
+            var employee = inventory.GetComponent<Employee>();
+            string role = employee != null ? $"EmployeeID:{employee.EmployeeID}, State:{employee.WorkState}, Route:{employee.CurrentRoute?.RouteID}" : "Player/Other";
+            Debug.Log( $"[PICKUP] Owner:{inventory.name}, {role}, {inventory.GetPickupDebugInfo( itemId )}", inventory );
+        }
+    }
 }

@@ -115,3 +115,85 @@ public enum  EmployeeType
     SushiToPlate = 6,                   //초밥 운반 직원
     SashimiToPlate = 7,                 //회 운반 직원
 }
+
+public enum EWorkState
+{
+    Idle = 0,
+    MoveToSource = 1,
+    WaitAtSource = 2,
+    MoveToTarget = 3,
+    WaitAtTarget = 4,
+    MoveToStandby = 5,
+    WaitAtStandby = 6,
+}
+
+// DataModel의 StandType과 구분되는 운영 시설 분류.
+public enum EOperationStandType
+{
+    Sashimi = 0,
+    Rice = 1,
+    Assemble = 2,
+    Plate = 3,
+    Sell = 4,
+    Cashier = 5,
+    Storage = 6,
+}
+
+public enum EquipmentType
+{
+    Weapon = 0,
+}
+
+public enum StandType
+{
+    CuttingBoard = 0,
+    RiceCooker = 1,
+    CounterTop = 2,
+    DisplayStand = 3,
+    SalesStand = 4,
+}
+
+public enum Shop_Category_UIState
+{
+    Stand = 0,
+    Equipment = 1,
+    Employee = 2,
+}
+
+public enum JoystickMode
+{
+    Floating = 0,
+    Fixed = 1,
+}
+
+public enum FishState
+{
+    Patrol = 0,
+    Chase = 1,
+    Flee = 2,
+    AttackDelay = 3,
+}
+
+public enum WeaponType
+{
+    Dagger = 0,
+    Harpoon = 1,
+    SMG = 2,
+}
+
+public enum WeaponKind
+{
+    Dagger = 0,
+    Harpoon = 1,
+    SMG = 2,
+}
+
+namespace _03_Scripts.UI
+{
+    public enum MenuType
+    {
+        Shop = 0,
+        Town = 1,
+        Dungeon = 2,
+    }
+}

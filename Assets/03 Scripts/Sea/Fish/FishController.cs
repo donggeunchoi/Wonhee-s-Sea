@@ -4,7 +4,6 @@ using UnityEngine;
 
 public class FishController : MonoBehaviour
 {
-    private enum FishState { Patrol, Chase, Flee, AttackDelay }
 
     [SerializeField] private float _moveRangeX = 5f;
     [SerializeField] private Transform _visual;

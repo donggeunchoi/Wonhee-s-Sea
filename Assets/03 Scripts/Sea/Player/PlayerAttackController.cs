@@ -2,13 +2,6 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-public enum WeaponType
-{
-    Harpoon,
-    HarpoonGun,
-    SMG
-}
-
 public class PlayerAttackController : MonoBehaviour
 {
     [Header("무기 오브젝트")]

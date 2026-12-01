@@ -4,7 +4,6 @@ using UnityEngine.EventSystems;
 
 public class FloatingJoystick : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
 {
-    public enum JoystickMode { Floating, Fixed }
 
     [Header("Mode")]
     [SerializeField] private JoystickMode _mode = JoystickMode.Floating;

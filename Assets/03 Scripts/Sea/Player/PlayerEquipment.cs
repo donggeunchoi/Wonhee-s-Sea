@@ -4,13 +4,6 @@ using UnityEngine;
 
 public class PlayerEquipment : MonoBehaviour
 {
-    public enum WeaponKind
-    {
-        Harpoon,
-        HarpoonGun,
-        SMG
-    }
-
     private PlayerRoot _owner;
 
     const int UNDERWATER_KNIFE_ID = 50001;

@@ -170,7 +170,8 @@ public class PopupBoxItemInfo : MonoBehaviour
         }
 
         btUpgrade.interactable = data.hasUpgrade && data.canUpgrade && onUpgrade != null;
-        btEquip.gameObject.SetActive( data.canEquip && data.isEquipped == false );
+        btEquip.interactable = data.canEquip && data.isEquipped == false && OnEquip != null;
+        btEquip.gameObject.SetActive(data.canEquip && data.isEquipped == false);
         btUnequip.gameObject.SetActive( data.canUnequip && data.isEquipped );
         bool hasFooter = btEquip.gameObject.activeSelf || btUnequip.gameObject.activeSelf;
         rectFooter.gameObject.SetActive( hasFooter );
