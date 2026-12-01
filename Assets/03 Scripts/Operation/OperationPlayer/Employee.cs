@@ -41,6 +41,7 @@ public class Employee : MonoBehaviour
     private readonly List<EmployeeRouteData> routeDatas = new List<EmployeeRouteData>();
     private int nextRouteIndex;
     private int currentRouteIndex = -1;
+    private CheckoutStand checkoutStand;
 
     public int EmployeeID => employeeId;
     public EmployeeType Type => employeeType;
@@ -76,18 +77,32 @@ public class Employee : MonoBehaviour
             movement.StopMove();
         }
 
+        if( checkoutStand != null )
+            checkoutStand.ReleaseCashier( this );
+
         CancelDelivery();
     }
 
-    public void StartWork()
+    public void StartWork( CheckoutStand checkout = null )
     {
-        if( IsInitialized == false || employeeType == EmployeeType.Casher )
+        if( IsInitialized == false )
             return;
 
-        if( movement == null || inventory == null )
+        if( movement == null || ( employeeType != EmployeeType.Casher && inventory == null ) )
         {
             Debug.LogError( $"직원 이동 또는 인벤토리 컴포넌트가 없습니다. EmployeeID: {employeeId}", this );
             return;
+        }
+
+        if( employeeType == EmployeeType.Casher )
+        {
+            if( checkout == null )
+            {
+                Debug.LogWarning( $"판매 직원 계산대가 연결되지 않았습니다. EmployeeID: {employeeId}", this );
+                return;
+            }
+
+            checkoutStand = checkout;
         }
 
         isWorkRequested = true;
@@ -98,6 +113,12 @@ public class Employee : MonoBehaviour
     {
         if( isWorkRequested == false || IsInitialized == false )
             return;
+
+        if( employeeType == EmployeeType.Casher )
+        {
+            UpdateCashier();
+            return;
+        }
 
         if( workState == EWorkState.MoveToStandby || workState == EWorkState.WaitAtStandby )
         {
@@ -164,6 +185,55 @@ public class Employee : MonoBehaviour
         movement.MoveTo( transSourceWorkPoint.position );
     }
 
+    private void UpdateCashier()
+    {
+        if( checkoutStand == null || !checkoutStand.isActiveAndEnabled ||
+            movement == null || !movement.isActiveAndEnabled )
+        {
+            if( workState == EWorkState.MoveToCheckout || workState == EWorkState.ServeAtCheckout )
+                ReleaseCheckout();
+            return;
+        }
+
+        if( workState == EWorkState.MoveToCheckout )
+        {
+            if( !movement.IsMoving )
+                ReleaseCheckout();
+            return;
+        }
+
+        if( workState == EWorkState.ServeAtCheckout || Time.time < nextSearchTime )
+            return;
+
+        nextSearchTime = Time.time + Mathf.Max( 0.1f, searchInterval );
+        if( !checkoutStand.TryAssignCashier( this ) )
+            return;
+
+        workState = EWorkState.MoveToCheckout;
+        movement.MoveTo( checkoutStand.CashierPosition );
+    }
+
+    private void ReleaseCheckout()
+    {
+        if( checkoutStand != null )
+            checkoutStand.ReleaseCashier( this );
+        if( movement != null )
+            movement.StopMove();
+
+        workState = EWorkState.Idle;
+        nextSearchTime = Time.time + Mathf.Max( 0.1f, searchInterval );
+    }
+
+    internal bool TryProcessPayment( CheckoutStand checkout, int gold )
+    {
+        if( !isActiveAndEnabled || workState != EWorkState.ServeAtCheckout ||
+            checkoutStand != checkout || movement == null || !movement.isActiveAndEnabled )
+            return false;
+
+        UserManager.Ins.AddGold( gold );
+        return true;
+    }
+
     private void MoveToStandby()
     {
         // 대기 중인 소스는 유지하되, 작업 가능한 다른 경로는 계속 탐색한다.
@@ -223,6 +293,12 @@ public class Employee : MonoBehaviour
 
     private void OnArrived()
     {
+        if( workState == EWorkState.MoveToCheckout )
+        {
+            workState = EWorkState.ServeAtCheckout;
+            return;
+        }
+
         if( workState == EWorkState.MoveToStandby )
         {
             if( HasStandbySource() == false )
@@ -289,6 +365,12 @@ public class Employee : MonoBehaviour
 
     private void OnMoveFailed()
     {
+        if( workState == EWorkState.MoveToCheckout )
+        {
+            ReleaseCheckout();
+            return;
+        }
+
         if( workState == EWorkState.MoveToStandby )
         {
             nextRouteIndex = ( standbyRouteIndex + 1 ) % routeDatas.Count;

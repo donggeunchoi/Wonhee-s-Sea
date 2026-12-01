@@ -6,6 +6,56 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+[Serializable]
+public class PBuildingCraft
+{
+    public string ItemId;
+    public int Count;
+    public float RemainingSeconds;
+}
+
+[Serializable]
+public class PBuildingInfo
+{
+    public Dictionary<string, List<ItemStack>> Materials = new Dictionary<string, List<ItemStack>>();
+    public Dictionary<string, List<ItemStack>> Products = new Dictionary<string, List<ItemStack>>();
+    public Dictionary<string, PBuildingCraft> Crafts = new Dictionary<string, PBuildingCraft>();
+    public Dictionary<string, int> UnlockedStands;
+    public int LegacyUnlockedThroughStage;
+    public List<ItemStack> PlayerItems = new List<ItemStack>();
+
+    public static string GetKey(int standId) => "D" + standId;
+
+    public void Normalize()
+    {
+        Materials ??= new Dictionary<string, List<ItemStack>>();
+        Products ??= new Dictionary<string, List<ItemStack>>();
+        Crafts ??= new Dictionary<string, PBuildingCraft>();
+        UnlockedStands ??= new Dictionary<string, int>();
+        PlayerItems ??= new List<ItemStack>();
+    }
+
+    public void SetProduct(int standId, string itemId, int count)
+    {
+        var products = new List<ItemStack>();
+        if (!string.IsNullOrEmpty(itemId) && count > 0)
+            products.Add(new ItemStack { itemId = itemId, count = count });
+        Products[GetKey(standId)] = products;
+    }
+
+    public Param FormatJsonData()
+    {
+        var param = new Param();
+        param.Add(nameof(Materials), Materials);
+        param.Add(nameof(Products), Products);
+        param.Add(nameof(Crafts), Crafts);
+        param.Add(nameof(UnlockedStands), UnlockedStands);
+        param.Add(nameof(LegacyUnlockedThroughStage), LegacyUnlockedThroughStage);
+        param.Add(nameof(PlayerItems), PlayerItems);
+        return param;
+    }
+}
+
 //IsDifferent는 해당 값이 다른지 같은지 판단하기위해서 만든겁니다.
 //변경된 값만 서버에 전송하거나 할때 사용합니다.
 
@@ -22,6 +72,8 @@ public class PuserInfo
     public int enchant = 0;
     public int maxCarryCount = 5;
     public int currentStage = 1;
+    public Dictionary<string, double> CollectionCounts;
+    public bool HasDungeonFish;
 
     //던전과 경영에서 공통으로 사용하는 정보
     public Dictionary<string,int> fishContainer = new Dictionary<string, int>();
@@ -177,6 +229,15 @@ public class PuserInfo
         if (enchant != other.enchant) return true;
         if (maxCarryCount != other.maxCarryCount) return true;
         if(currentStage != other.currentStage) return true;
+        if (HasDungeonFish != other.HasDungeonFish) return true;
+        if ((CollectionCounts == null) != (other.CollectionCounts == null)) return true;
+        if (CollectionCounts != null)
+        {
+            if (CollectionCounts.Count != other.CollectionCounts.Count) return true;
+            foreach (var entry in CollectionCounts)
+                if (!other.CollectionCounts.TryGetValue(entry.Key, out double count) || entry.Value != count)
+                    return true;
+        }
 
         if (fishContainer == null && other.fishContainer != null) return true;
         if (fishContainer != null && other.fishContainer == null) return true;
@@ -246,6 +307,8 @@ public class PuserInfo
         p.Add("currentStage", currentStage);
         p.Add("fishContainer", fishContainer);//딕셔너리
         p.Add("collectionVelues", collectionVelues);//리스트
+        p.Add(nameof(CollectionCounts), CollectionCounts);
+        p.Add(nameof(HasDungeonFish), HasDungeonFish);
         p.Add( "ingredientContainer", ingredientContainer );
 
         return p;

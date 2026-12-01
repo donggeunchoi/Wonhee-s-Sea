@@ -51,13 +51,16 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
         if( btBuy == null )
             return;
 
-        btBuy.interactable = storeData != null && itemTable != null && IsOwnedSinglePurchaseItem() == false;
+        btBuy.interactable = storeData != null && itemTable != null && IsPurchaseBlocked() == false;
     }
 
-    bool IsOwnedSinglePurchaseItem()
+    bool IsPurchaseBlocked()
     {
         var userManager = UserManager.Ins;
-        if( userManager == null || userManager.equipInfo == null )
+        if (storeData.storeType == (int)EStoreType.Ingredient)
+            return userManager == null || !userManager.userInfo.HasDungeonFish;
+
+        if (userManager == null || userManager.equipInfo == null)
             return false;
 
         var equipInfo = userManager.equipInfo;
@@ -67,6 +70,8 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
                 return equipInfo.TryGetWeaponLevel( itemTable.itemId, out _ );
             case EItemType.Skin:
                 return equipInfo.SkinEquipData != null && equipInfo.SkinEquipData.Contains( itemTable.itemId );
+            case EItemType.Employee:
+                return !userManager.CanHireEmployee( itemTable.itemId );
         }
 
         return false;
@@ -88,7 +93,7 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
         if( storeData == null || itemTable == null )
             return;
 
-        if( IsOwnedSinglePurchaseItem() )
+        if( IsPurchaseBlocked() )
             return;
 
         var userManager = UserManager.Ins;

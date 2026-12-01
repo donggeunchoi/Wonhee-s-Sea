@@ -36,7 +36,12 @@ public class PlayerInteractStand : MonoBehaviour
 
         // 플레이어 운반량만 적용한다. 직원과 손님의 인벤토리 설정은 변경하지 않는다.
         if( inventory.SetCarryCapacity( inventory.Capacity, UserManager.Ins.userInfo.maxCarryCount ) == false )
+        {
             Debug.LogError( "플레이어 운반량 초기화에 실패했습니다. 슬롯 수, 운반량 및 기존 소지품을 확인해주세요.", this );
+            return;
+        }
+
+        UserManager.Ins.RestoreTownInventory(inventory);
     }
 
     void Update()
@@ -153,7 +158,7 @@ public class PlayerInteractStand : MonoBehaviour
             }
 
             CTStandContent ctStand = hits[i].GetComponentInParent<CTStandContent>();
-            if (ctStand != null && dist < bestContentStandDist)
+            if (ctStand != null && UserManager.Ins.IsStandUnlocked(ctStand.StandID) && dist < bestContentStandDist)
             {
                 bestContentStand = ctStand;
                 bestContentStandDist = dist;
@@ -161,7 +166,7 @@ public class PlayerInteractStand : MonoBehaviour
             }
 
             CBStandContent cbStand = hits[i].GetComponentInParent<CBStandContent>();
-            if (cbStand != null && dist < bestContentStandDist)
+            if (cbStand != null && UserManager.Ins.IsStandUnlocked(cbStand.StandID) && dist < bestContentStandDist)
             {
                 bestContentStand = cbStand;
                 bestContentStandDist = dist;

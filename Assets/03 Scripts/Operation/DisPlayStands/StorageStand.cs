@@ -74,10 +74,20 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
 
     List<DisplayStandData> displayStandDatas = new List<DisplayStandData>();
     DisplayStandData displayStandData = null;
-    private void Start()
+    private IEnumerator Start()
     {
         displayStandDatas = JsonManager.Ins.GetJson<DisplayStandData>();
         displayStandData = displayStandDatas.Find(x => x.standId == standID);
+
+        if (standID > 0 && UserManager.Ins != null &&
+            UserManager.Ins.buildingInfo.Products.TryGetValue(PBuildingInfo.GetKey(standID), out var products))
+        {
+            current = 0;
+            if (products != null)
+                foreach (var item in products)
+                    if (item.itemId == SellItemId)
+                        current += item.count;
+        }
 
         // 씬에 StandManager가 존재한다면 자신을 등록
         // 매대 등록
@@ -95,6 +105,7 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
             Debug.LogError("[StorageStand] StandManager가 존재하지 않습니다.");
         }
 
+        yield return null;
         RefreshAll();
     }
 
@@ -116,7 +127,9 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
         if (current < amount) return false;
 
         current -= amount;
+        CaptureStock();
         RefreshAll();
+        BackendManager.Ins?.SaveData();
         return true;
     }
 
@@ -130,7 +143,9 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
 
         int add = Mathf.Min(space, amount);
         current += add;
+        CaptureStock();
         RefreshAll();
+        BackendManager.Ins?.SaveData();
         return add == amount;
     }
 
@@ -157,7 +172,8 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
 
         int toDeposit = Mathf.Min(have, space);
 
-        TryDepositInput( inv, sellingItemId, toDeposit );
+        if (TryDepositInput(inv, sellingItemId, toDeposit))
+            BackendManager.Ins?.SaveData();
     }
 
     public int GetInputSpace( string itemId )
@@ -181,8 +197,15 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
             return false;
         }
 
+        CaptureStock();
         RefreshAll();
         return true;
+    }
+
+    private void CaptureStock()
+    {
+        if (standID > 0 && UserManager.Ins != null)
+            UserManager.Ins.buildingInfo.SetProduct(standID, SellItemId, current);
     }
 
     private void OnDestroy()

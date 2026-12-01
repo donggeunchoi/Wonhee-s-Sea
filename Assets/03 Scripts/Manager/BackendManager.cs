@@ -12,7 +12,11 @@ public class BackendManager : Singleton<BackendManager>
     PuserInfo userInfo = new PuserInfo();
     PDungeonInfo dungeonInfo = new PDungeonInfo();
     PEquipInfo equipInfo = new PEquipInfo();
-    int pendingEquipSaves;
+    string savedBuildingInfo;
+    bool buildingSaveRequiresMigration;
+    bool saveInProgress;
+    bool saveRequested;
+    float retrySaveAt;
    
     [Header("뒤끝 차트 고정 데이터")]
     public List<FishData> fishDatas = new List<FishData>();
@@ -433,6 +437,14 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
             if (rows.Count <= 0)
             {
+                if (eGameData == EGameData.BuildingInfo)
+                {
+                    buildingSaveRequiresMigration = false;
+                    UserManager.Ins.LoadBuildingInfo(null);
+                }
+                if (eGameData == EGameData.UserInfo)
+                    UserManager.Ins.LoadCollectionInfo(UserManager.Ins.userInfo, false);
+
                 var insertParam = GetParamGameData(eGameData);
                 SendQueue.Enqueue(Backend.GameData.Insert, eGameData.ToString(), insertParam, insertCallback =>
                 {
@@ -468,8 +480,8 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             case EGameData.UserInfo:
             {
                 var data = JsonConvert.DeserializeObject<PuserInfo>(json);
-                UserManager.Ins.userInfo = data;
-                userInfo = data;
+                UserManager.Ins.LoadCollectionInfo(data, true);
+                userInfo = UserManager.Ins.userInfo;
             }
             break;
 
@@ -489,90 +501,101 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             }
             break;
 
+            case EGameData.BuildingInfo:
+                UserManager.Ins.LoadBuildingInfo(ReadBuildingInfo(json));
+                break;
+
         }
+    }
+
+    private PBuildingInfo ReadBuildingInfo(string json)
+    {
+        var row = Newtonsoft.Json.Linq.JObject.Parse(json);
+        var data = row.ToObject<PBuildingInfo>();
+        buildingSaveRequiresMigration = false;
+        if (data.UnlockedStands == null && row["UnlockedStandIds"] is Newtonsoft.Json.Linq.JArray oldIds)
+        {
+            buildingSaveRequiresMigration = true;
+            data.UnlockedStands = new Dictionary<string, int>();
+            foreach (var id in oldIds)
+                if (int.TryParse(id.ToString(), out int standId) && standId > 0)
+                    data.UnlockedStands[PBuildingInfo.GetKey(standId)] = 1;
+        }
+        return data;
     }
 
     public void SaveData()
     {
-        List<EGameData> changed = new List<EGameData>();
-        foreach (EGameData e in Enum.GetValues(typeof(EGameData)))
+        if (saveInProgress || Time.realtimeSinceStartup < retrySaveAt)
         {
-            if (IsDifferent(e))
-                changed.Add(e);
+            saveRequested = true;
+            return;
         }
 
-        if (changed.Count == 0)
+        saveRequested = false;
+        var user = UserManager.Ins;
+        user.CaptureBuildingInfo();
+        var transactions = new List<TransactionValue>();
+        var acknowledge = new List<Action>();
+
+        if (user.userInfo.IsDifferent(userInfo))
+        {
+            var snapshot = CloneUtil.DeepClone(user.userInfo);
+            transactions.Add(TransactionValue.SetUpdate(nameof(EGameData.UserInfo), new Where(), snapshot.FormatJsonData()));
+            acknowledge.Add(() => userInfo = snapshot);
+        }
+
+        if (user.dungeonInfo.IsDifferent(dungeonInfo))
+        {
+            var snapshot = CloneUtil.DeepClone(user.dungeonInfo);
+            transactions.Add(TransactionValue.SetUpdate(nameof(EGameData.DungeonInfo), new Where(), snapshot.FormatJsonData()));
+            acknowledge.Add(() => dungeonInfo = snapshot);
+        }
+
+        if (user.equipInfo.IsDifferent(equipInfo))
+        {
+            var snapshot = CloneUtil.DeepClone(user.equipInfo);
+            transactions.Add(TransactionValue.SetUpdate(nameof(EGameData.EquipInfo), new Where(), snapshot.FormatJsonData()));
+            acknowledge.Add(() => equipInfo = snapshot);
+        }
+
+        string buildingJson = Newtonsoft.Json.JsonConvert.SerializeObject(user.buildingInfo);
+        if (buildingSaveRequiresMigration || buildingJson != savedBuildingInfo)
+        {
+            var snapshot = Newtonsoft.Json.JsonConvert.DeserializeObject<PBuildingInfo>(buildingJson);
+            transactions.Add(TransactionValue.SetUpdate(nameof(EGameData.BuildingInfo), new Where(), snapshot.FormatJsonData()));
+            acknowledge.Add(() =>
+            {
+                savedBuildingInfo = buildingJson;
+                buildingSaveRequiresMigration = false;
+            });
+        }
+
+        if (transactions.Count == 0)
             return;
 
-        PEquipInfo equipInfoToSave = changed.Contains( EGameData.EquipInfo ) ? CloneUtil.DeepClone( UserManager.Ins.equipInfo ) : null;
-        List<TransactionValue> transactionList = new List<TransactionValue>();
-        foreach (var e in changed)
+        saveInProgress = true;
+        SendQueue.Enqueue(Backend.GameData.TransactionWriteV2, transactions, callback =>
         {
-            transactionList.Add(TransactionValue.SetUpdate(
-                e.ToString(),
-                new Where(),
-                e == EGameData.EquipInfo ? equipInfoToSave.FormatJsonData() : GetParamGameData(e)
-            ));
-        }
-
-        const int batchSize = 10;
-        int total = transactionList.Count;
-
-        Action<int> sendNext = null;
-        sendNext = (startIndex) =>
-        {
-            int remain = total - startIndex;
-            int count = Mathf.Min(batchSize, remain);
-
-            var subTransactions = transactionList.GetRange(startIndex, count);
-            var subChanged = changed.GetRange(startIndex, count);
-            bool isSavingEquipInfo = subChanged.Contains( EGameData.EquipInfo );
-            if( isSavingEquipInfo )
-                pendingEquipSaves++;
-
-            SendQueue.Enqueue(Backend.GameData.TransactionWriteV2, subTransactions, callback =>
+            saveInProgress = false;
+            if (!callback.IsSuccess())
             {
-                if( isSavingEquipInfo )
-                    pendingEquipSaves--;
+                Debug.LogError("[Backend] Save(TransactionWriteV2) fail: " + callback);
+                retrySaveAt = Time.realtimeSinceStartup + 3f;
+                saveRequested = true;
+                return;
+            }
 
-                if (!callback.IsSuccess())
-                {
-                    Debug.LogError("[Backend] Save(TransactionWriteV2) fail: " + callback);
-                    return;
-                }
-
-                foreach (var e in subChanged)
-                {
-                    if( e == EGameData.EquipInfo )
-                        equipInfo = equipInfoToSave;
-                    else
-                        CacheSnapshot(e);
-                    Debug.Log($"[Backend] Save Done: {e}");
-                }
-
-                int next = startIndex + count;
-                if (next < total)
-                    sendNext(next);
-            });
-        };
-
-        sendNext(0);
+            foreach (var markSaved in acknowledge)
+                markSaved();
+        });
     }
 
-    private bool IsDifferent(EGameData eGameData)
+    private void Update()
     {
-        switch (eGameData)
-        {
-            case EGameData.UserInfo:
-                return UserManager.Ins.userInfo.IsDifferent(userInfo);
-
-            case EGameData.DungeonInfo:
-                return UserManager.Ins.dungeonInfo.IsDifferent(dungeonInfo);
-
-            case EGameData.EquipInfo:
-                return pendingEquipSaves > 0 || UserManager.Ins.equipInfo.IsDifferent( equipInfo );
-        }
-        return false;
+        if (saveRequested && IsBackendLoggedIn && !saveInProgress &&
+            Time.realtimeSinceStartup >= retrySaveAt)
+            SaveData();
     }
 
     private void CacheSnapshot(EGameData eGameData)
@@ -590,6 +613,10 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             case EGameData.EquipInfo:
                 equipInfo = CloneUtil.DeepClone(UserManager.Ins.equipInfo);
                 break;
+
+            case EGameData.BuildingInfo:
+                savedBuildingInfo = Newtonsoft.Json.JsonConvert.SerializeObject(UserManager.Ins.buildingInfo);
+                break;
         }
     }
 
@@ -605,7 +632,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             case EGameData.TownInfo:
                 return UserManager.Ins.dungeonInfo.FormatJsonData();
             case EGameData.BuildingInfo:
-                return UserManager.Ins.dungeonInfo.FormatJsonData();
+                return UserManager.Ins.buildingInfo.FormatJsonData();
 
             case EGameData.EquipInfo:
                 return UserManager.Ins.equipInfo.FormatJsonData();

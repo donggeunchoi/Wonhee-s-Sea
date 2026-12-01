@@ -21,6 +21,9 @@ public class EmployeeSpawner : MonoBehaviour
     [SerializeField]
     PathFinding pathFinding;
 
+    [Header("판매 직원 계산대")]
+    [SerializeField] CheckoutStand checkoutStand;
+
     private readonly Dictionary<int, List<Employee>> dicEmployees = new Dictionary<int, List<Employee>>();
 
     private void Start()
@@ -106,7 +109,7 @@ public class EmployeeSpawner : MonoBehaviour
         }
 
         employee.gameObject.SetActive( true );
-        employee.StartWork();
+        employee.StartWork( checkoutStand );
         return true;
     }
 }
