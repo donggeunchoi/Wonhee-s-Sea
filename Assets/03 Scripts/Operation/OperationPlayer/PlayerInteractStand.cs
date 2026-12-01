@@ -158,7 +158,7 @@ public class PlayerInteractStand : MonoBehaviour
             }
 
             CTStandContent ctStand = hits[i].GetComponentInParent<CTStandContent>();
-            if (ctStand != null && dist < bestContentStandDist)
+            if (ctStand != null && UserManager.Ins.IsStandUnlocked(ctStand.StandID) && dist < bestContentStandDist)
             {
                 bestContentStand = ctStand;
                 bestContentStandDist = dist;
@@ -166,7 +166,7 @@ public class PlayerInteractStand : MonoBehaviour
             }
 
             CBStandContent cbStand = hits[i].GetComponentInParent<CBStandContent>();
-            if (cbStand != null && dist < bestContentStandDist)
+            if (cbStand != null && UserManager.Ins.IsStandUnlocked(cbStand.StandID) && dist < bestContentStandDist)
             {
                 bestContentStand = cbStand;
                 bestContentStandDist = dist;

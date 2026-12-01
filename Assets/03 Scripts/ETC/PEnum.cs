@@ -75,16 +75,16 @@ public enum ETargetType
     Item = 4,
 }
 
-//[Serializable]
-//public enum  ECollectionVelue
-//{
-//    None = 0,
-//    Fish = 1,// Type2는 FishID
-//    Gold = 2,
-//    Dia = 3,
-//    Rating = 4,// 평판
-//    Ingredient = 5, // Type2는 EIngredientType, Type3은 IngredientID
-//}
+[Serializable]
+public enum ECollectionType
+{
+    None = 0,
+    Fish = 1,// Type2는 FishID
+    Gold = 2,
+    Dia = 3,
+    Rating = 4,// 평판
+    Ingredient = 5, // Type2는 EIngredientType, Type3은 IngredientID
+}
 
 
 [Serializable]
@@ -125,6 +125,8 @@ public enum EWorkState
     WaitAtTarget = 4,
     MoveToStandby = 5,
     WaitAtStandby = 6,
+    MoveToCheckout = 7,
+    ServeAtCheckout = 8,
 }
 
 // DataModel의 StandType과 구분되는 운영 시설 분류.

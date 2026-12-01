@@ -98,7 +98,9 @@ internal sealed class BuildingProduction
             elapsed -= craft.RemainingSeconds;
             OutputItemId = craft.ItemId;
             OutputCount += craft.Count;
+            int producedCount = craft.Count;
             craft = null;
+            UserManager.Ins.RecordIngredient(recipe.outputItemId, producedCount);
             completed = true;
             Completed?.Invoke();
             if (autoContinue)

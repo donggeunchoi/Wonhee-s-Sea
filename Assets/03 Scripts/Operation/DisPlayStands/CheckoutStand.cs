@@ -20,6 +20,27 @@ public class CheckoutStand : MonoBehaviour
     public Vector3 queueDirection = Vector3.up;
 
 
+    [Header("판매 직원 위치 (계산대 기준)")]
+    [SerializeField] private Vector2 cashierOffset = new Vector2(0f, -1.25f);
+    private Employee cashier;
+
+    public Vector3 CashierPosition => transform.TransformPoint(cashierOffset);
+
+    internal bool TryAssignCashier(Employee employee)
+    {
+        if (!isActiveAndEnabled || (cashier != null && cashier != employee))
+            return false;
+
+        cashier = employee;
+        return true;
+    }
+
+    internal void ReleaseCashier(Employee employee)
+    {
+        if (cashier == employee)
+            cashier = null;
+    }
+
     #region 결제 처리
 
     public void Pay(string itemId, int amount)
@@ -32,7 +53,10 @@ public class CheckoutStand : MonoBehaviour
 
         int gold = price * amount;
 
-        UserManager.Ins.userInfo.AddGold(gold);
+        if (cashier != null && cashier.TryProcessPayment(this, gold))
+            return;
+
+        UserManager.Ins.AddGold(gold);
     }
 
     private bool TryGetItemPrice(string itemId, out int price)

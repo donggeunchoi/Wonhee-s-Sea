@@ -5861,6 +5861,7 @@ MonoBehaviour:
   transEmployeeGroup: {fileID: 587704752}
   transSpawnPoint: {fileID: 587704752}
   pathFinding: {fileID: 2819267372339276885}
+  checkoutStand: {fileID: 47726767}
 --- !u!1 &619043051
 GameObject:
   m_ObjectHideFlags: 0

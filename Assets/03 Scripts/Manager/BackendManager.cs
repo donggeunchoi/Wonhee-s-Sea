@@ -13,6 +13,7 @@ public class BackendManager : Singleton<BackendManager>
     PDungeonInfo dungeonInfo = new PDungeonInfo();
     PEquipInfo equipInfo = new PEquipInfo();
     string savedBuildingInfo;
+    bool buildingSaveRequiresMigration;
     bool saveInProgress;
     bool saveRequested;
     float retrySaveAt;
@@ -437,7 +438,12 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             if (rows.Count <= 0)
             {
                 if (eGameData == EGameData.BuildingInfo)
+                {
+                    buildingSaveRequiresMigration = false;
                     UserManager.Ins.LoadBuildingInfo(null);
+                }
+                if (eGameData == EGameData.UserInfo)
+                    UserManager.Ins.LoadCollectionInfo(UserManager.Ins.userInfo, false);
 
                 var insertParam = GetParamGameData(eGameData);
                 SendQueue.Enqueue(Backend.GameData.Insert, eGameData.ToString(), insertParam, insertCallback =>
@@ -474,8 +480,8 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             case EGameData.UserInfo:
             {
                 var data = JsonConvert.DeserializeObject<PuserInfo>(json);
-                UserManager.Ins.userInfo = data;
-                userInfo = data;
+                UserManager.Ins.LoadCollectionInfo(data, true);
+                userInfo = UserManager.Ins.userInfo;
             }
             break;
 
@@ -496,10 +502,26 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             break;
 
             case EGameData.BuildingInfo:
-                UserManager.Ins.LoadBuildingInfo(JsonConvert.DeserializeObject<PBuildingInfo>(json));
+                UserManager.Ins.LoadBuildingInfo(ReadBuildingInfo(json));
                 break;
 
         }
+    }
+
+    private PBuildingInfo ReadBuildingInfo(string json)
+    {
+        var row = Newtonsoft.Json.Linq.JObject.Parse(json);
+        var data = row.ToObject<PBuildingInfo>();
+        buildingSaveRequiresMigration = false;
+        if (data.UnlockedStands == null && row["UnlockedStandIds"] is Newtonsoft.Json.Linq.JArray oldIds)
+        {
+            buildingSaveRequiresMigration = true;
+            data.UnlockedStands = new Dictionary<string, int>();
+            foreach (var id in oldIds)
+                if (int.TryParse(id.ToString(), out int standId) && standId > 0)
+                    data.UnlockedStands[PBuildingInfo.GetKey(standId)] = 1;
+        }
+        return data;
     }
 
     public void SaveData()
@@ -537,12 +559,16 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             acknowledge.Add(() => equipInfo = snapshot);
         }
 
-        string buildingJson = JsonConvert.SerializeObject(user.buildingInfo);
-        if (buildingJson != savedBuildingInfo)
+        string buildingJson = Newtonsoft.Json.JsonConvert.SerializeObject(user.buildingInfo);
+        if (buildingSaveRequiresMigration || buildingJson != savedBuildingInfo)
         {
-            var snapshot = JsonConvert.DeserializeObject<PBuildingInfo>(buildingJson);
+            var snapshot = Newtonsoft.Json.JsonConvert.DeserializeObject<PBuildingInfo>(buildingJson);
             transactions.Add(TransactionValue.SetUpdate(nameof(EGameData.BuildingInfo), new Where(), snapshot.FormatJsonData()));
-            acknowledge.Add(() => savedBuildingInfo = buildingJson);
+            acknowledge.Add(() =>
+            {
+                savedBuildingInfo = buildingJson;
+                buildingSaveRequiresMigration = false;
+            });
         }
 
         if (transactions.Count == 0)
@@ -589,7 +615,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
                 break;
 
             case EGameData.BuildingInfo:
-                savedBuildingInfo = JsonConvert.SerializeObject(UserManager.Ins.buildingInfo);
+                savedBuildingInfo = Newtonsoft.Json.JsonConvert.SerializeObject(UserManager.Ins.buildingInfo);
                 break;
         }
     }

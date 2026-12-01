@@ -58,8 +58,8 @@ public class DungeonManager : MonoBehaviour
         foreach (int id in _settledFish)
         {
             string fishId = id.ToString();
-            UserManager.Ins.userInfo.AddFish(fishId, 1);
-            BackendManager.Ins.OnTossFish.OnNext(fishId);
+            if (UserManager.Ins.AddDungeonFish(id, 1))
+                BackendManager.Ins.OnTossFish.OnNext(fishId);
         }
 
         BackendManager.Ins.SaveData();

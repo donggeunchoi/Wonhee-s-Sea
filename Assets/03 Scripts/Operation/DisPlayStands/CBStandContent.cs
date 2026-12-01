@@ -74,8 +74,25 @@ public class CBStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
 
     private void Start()
     {
-        if( standRecipeData == null )
+        if (standRecipeData == null)
             return;
+
+        standData = JsonManager.Ins.GetDataByKey<StandData>(standID, entry => entry.standId);
+        var user = UserManager.Ins;
+        user.InitializeTownCollections();
+        user.RestoreLegacyStand(standData);
+        if (!user.IsStandUnlocked(standID))
+        {
+            var lockUI = gameObject.AddComponent<StandLockUI>();
+            lockUI.Initialize(user, standData, recipeInputDatas, false, StartProduction);
+            return;
+        }
+
+        StartProduction();
+    }
+
+    private void StartProduction()
+    {
 
         if (StandManager.Ins == null)
         {
