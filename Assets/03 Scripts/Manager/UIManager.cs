@@ -41,6 +41,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField]
     GameObject popupBoxSetting;
 
+    [SerializeField] private TMP_FontAsset mainQuestFont;
+    private TextMeshProUGUI mainQuestText;
+
     private void Awake()
     {
         UserManager.Ins.OnResources.AsObservable().Subscribe(_ =>
@@ -49,6 +52,58 @@ public class UIManager : Singleton<UIManager>
         }).AddTo(this);
 
         InitData();
+    }
+
+    private void Start()
+    {
+        if (gameObject.scene.name != "TownScene_Stage1")
+            return;
+
+        var user = UserManager.Ins;
+        user.InitializeTownCollections();
+
+        var canvas = txGold.canvas.rootCanvas;
+        var panel = new GameObject("MainQuestHUD", typeof(RectTransform), typeof(Image));
+        panel.layer = canvas.gameObject.layer;
+        var panelRect = (RectTransform)panel.transform;
+        panelRect.SetParent(canvas.transform, false);
+        panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0f, 1f);
+        panelRect.anchoredPosition = new Vector2(16f, -212f);
+        panelRect.sizeDelta = new Vector2(265f, 68f);
+        var background = panel.GetComponent<Image>();
+        background.color = new Color(0.09f, 0.15f, 0.19f, 0.92f);
+        background.raycastTarget = false;
+
+        var label = new GameObject("Progress", typeof(RectTransform), typeof(TextMeshProUGUI));
+        label.layer = panel.layer;
+        mainQuestText = label.GetComponent<TextMeshProUGUI>();
+        var textRect = mainQuestText.rectTransform;
+        textRect.SetParent(panelRect, false);
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(12f, 4f);
+        textRect.offsetMax = new Vector2(-12f, -4f);
+        mainQuestText.font = mainQuestFont;
+        mainQuestText.color = Color.white;
+        mainQuestText.fontSize = 20f;
+        mainQuestText.alignment = TextAlignmentOptions.MidlineLeft;
+        mainQuestText.raycastTarget = false;
+
+        user.OnMainQuestChanged.Subscribe(_ => RefreshMainQuest(user)).AddTo(this);
+        RefreshMainQuest(user);
+    }
+
+    private void RefreshMainQuest(UserManager user)
+    {
+        var quest = user.ActiveMainQuest;
+        if (quest == null)
+        {
+            mainQuestText.text = "메인 퀘스트 완료";
+            return;
+        }
+
+        double progress = System.Math.Min(quest.Target, user.GetMainQuestProgress(quest));
+        mainQuestText.text = $"{quest.Label}\n{progress:0} / {quest.Target}";
     }
 
     void InitData()

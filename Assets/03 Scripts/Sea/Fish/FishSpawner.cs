@@ -51,12 +51,16 @@ public class FishSpawner : MonoBehaviour
         }
 
         _camera = Camera.main;
-        var allowedIds = UserManager.Ins?.dungeonSpawnFishIds;
+        var user = UserManager.Ins;
+        var allowedIds = user?.dungeonSpawnFishIds;
+        var quest = user?.ActiveMainQuest;
+        int questFishId = quest?.Goal == MainQuestGoal.CatchFish ? quest.ItemId : 0;
         var registeredIds = new HashSet<int>();
 
         foreach (FishRoot prefab in _fishPrefabs)
         {
-            if (prefab == null || (allowedIds != null && allowedIds.Count > 0 && !allowedIds.Contains(prefab.FishId)))
+            if (prefab == null || (allowedIds != null && allowedIds.Count > 0 &&
+                !allowedIds.Contains(prefab.FishId) && prefab.FishId != questFishId))
                 continue;
 
             FishData data = JsonManager.Ins.GetDataByKey<FishData>(prefab.FishId, fish => fish.fishId);

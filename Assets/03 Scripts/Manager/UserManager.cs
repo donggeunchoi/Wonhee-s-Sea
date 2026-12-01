@@ -16,6 +16,7 @@ public class UserManager : Singleton<UserManager>
     private bool missingBuildingRow;
     private bool townCollectionsInitialized;
     public Subject<Unit> OnCollectionChanged { get; } = new Subject<Unit>();
+    internal Subject<Unit> OnMainQuestChanged { get; } = new Subject<Unit>();
     private bool applicationPaused;
     private bool skipProductionFrame;
     private float productionCheckpointTime;
@@ -68,6 +69,59 @@ public class UserManager : Singleton<UserManager>
             RecordCollection(ECollectionType.Ingredient, count, item.itemType2, itemId);
     }
 
+    internal void RecordProducedIngredient(int itemId, int count)
+    {
+        var item = JsonManager.Ins.GetDataByKey<ItemDataTable>(itemId, entry => entry.itemId);
+        if (count <= 0 || item == null || item.itemType1 != (int)EItemType.Ingredient)
+            return;
+
+        RecordCollection(ECollectionType.Ingredient, count, item.itemType2, itemId);
+        if (item.itemType2 != (int)EIngredientType.Sushi)
+            return;
+
+        RecordCollection(ECollectionType.SushiProduced, count, itemId);
+        RecordCollection(ECollectionType.SushiProduced, count);
+        AdvanceMainQuest();
+    }
+
+    internal MainQuestData ActiveMainQuest =>
+        userInfo.MainQuestStep > 0 && userInfo.MainQuestStep <= MainQuestData.StageOne.Length
+            ? MainQuestData.StageOne[userInfo.MainQuestStep - 1]
+            : null;
+
+    internal double GetMainQuestProgress(MainQuestData quest)
+        => System.Math.Max(0, GetMainQuestCount(quest) - userInfo.MainQuestBaseline);
+
+    private double GetMainQuestCount(MainQuestData quest)
+        => quest.Goal == MainQuestGoal.CatchFish
+            ? GetCollectedCount(ECollectionType.DungeonFishCaught, quest.ItemId)
+            : GetCollectedCount(ECollectionType.SushiProduced, quest.ItemId);
+
+    private void SetMainQuestBaseline()
+    {
+        var quest = ActiveMainQuest;
+        userInfo.MainQuestBaseline = quest != null && quest.Cumulative == 0 ? GetMainQuestCount(quest) : 0;
+    }
+
+    internal void AdvanceMainQuest()
+    {
+        bool rewarded = false;
+        var quest = ActiveMainQuest;
+        while (quest != null && GetMainQuestProgress(quest) >= quest.Target &&
+               userInfo.gold <= int.MaxValue - MainQuestData.GoldReward)
+        {
+            userInfo.MainQuestStep++;
+            SetMainQuestBaseline();
+            AddGold(MainQuestData.GoldReward);
+            rewarded = true;
+            quest = ActiveMainQuest;
+        }
+
+        if (rewarded)
+            OnResources.OnNext(true);
+        OnMainQuestChanged.OnNext(Unit.Default);
+    }
+
     internal void InitializeTownCollections()
     {
         if (townCollectionsInitialized)
@@ -81,6 +135,12 @@ public class UserManager : Singleton<UserManager>
         missingBuildingRow = false;
         SeedCollection(userInfo.fishContainer, ECollectionType.Fish);
         SeedCollection(userInfo.ingredientContainer, ECollectionType.Ingredient);
+        if (userInfo.MainQuestStep == 0)
+        {
+            userInfo.MainQuestStep = 1;
+            SetMainQuestBaseline();
+        }
+        AdvanceMainQuest();
         StartCoroutine(SaveTownCollectionMigration());
     }
 
@@ -120,6 +180,7 @@ public class UserManager : Singleton<UserManager>
         if (!AddItem(EItemType.Fish, fishId, count))
             return false;
 
+        RecordCollection(ECollectionType.DungeonFishCaught, count, fishId);
         if (!userInfo.HasDungeonFish)
         {
             userInfo.HasDungeonFish = true;
@@ -458,6 +519,8 @@ public class UserManager : Singleton<UserManager>
                     return false;
 
                 userInfo.gold -= cost;
+                if (cost > 0 && ActiveMainQuest != null)
+                    AdvanceMainQuest();
                 return true;
             }
             case EGoodType.Dia:

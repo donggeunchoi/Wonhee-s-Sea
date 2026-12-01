@@ -100,7 +100,7 @@ internal sealed class BuildingProduction
             OutputCount += craft.Count;
             int producedCount = craft.Count;
             craft = null;
-            UserManager.Ins.RecordIngredient(recipe.outputItemId, producedCount);
+            UserManager.Ins.RecordProducedIngredient(recipe.outputItemId, producedCount);
             completed = true;
             Completed?.Invoke();
             if (autoContinue)

@@ -12962,6 +12962,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   txGold: {fileID: 135428786}
+  mainQuestFont: {fileID: 11400000, guid: 4c0bba947991f1d48a964c837f47cdc7, type: 2}
   imgGold: {fileID: 1549390154}
   txDia: {fileID: 1592872401}
   imgDia: {fileID: 448130212}

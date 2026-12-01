@@ -74,6 +74,8 @@ public class PuserInfo
     public int currentStage = 1;
     public Dictionary<string, double> CollectionCounts;
     public bool HasDungeonFish;
+    public int MainQuestStep;
+    public double MainQuestBaseline;
 
     //던전과 경영에서 공통으로 사용하는 정보
     public Dictionary<string,int> fishContainer = new Dictionary<string, int>();
@@ -230,6 +232,7 @@ public class PuserInfo
         if (maxCarryCount != other.maxCarryCount) return true;
         if(currentStage != other.currentStage) return true;
         if (HasDungeonFish != other.HasDungeonFish) return true;
+        if (MainQuestStep != other.MainQuestStep || MainQuestBaseline != other.MainQuestBaseline) return true;
         if ((CollectionCounts == null) != (other.CollectionCounts == null)) return true;
         if (CollectionCounts != null)
         {
@@ -309,6 +312,8 @@ public class PuserInfo
         p.Add("collectionVelues", collectionVelues);//리스트
         p.Add(nameof(CollectionCounts), CollectionCounts);
         p.Add(nameof(HasDungeonFish), HasDungeonFish);
+        p.Add(nameof(MainQuestStep), MainQuestStep);
+        p.Add(nameof(MainQuestBaseline), MainQuestBaseline);
         p.Add( "ingredientContainer", ingredientContainer );
 
         return p;

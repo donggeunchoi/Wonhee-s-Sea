@@ -84,6 +84,8 @@ public enum ECollectionType
     Dia = 3,
     Rating = 4,// 평판
     Ingredient = 5, // Type2는 EIngredientType, Type3은 IngredientID
+    SushiProduced = 6, // Type2는 초밥 ID, 0은 전체 생산량
+    DungeonFishCaught = 7, // Type2는 던전 정산으로 획득한 물고기 ID
 }
 
 
