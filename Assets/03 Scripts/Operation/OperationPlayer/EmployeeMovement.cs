@@ -22,6 +22,7 @@ public class EmployeeMovement : MonoBehaviour
     private List<Node> currentPath;
     private int pathIndex;
     private Vector3 targetPosition;
+    private bool animationNeedsSync;
 
     public event Action OnArrived;
     public event Action OnMoveFailed;
@@ -31,7 +32,7 @@ public class EmployeeMovement : MonoBehaviour
 
     public void InitData( PathFinding pathFind )
     {
-        StopMove();
+        ResetMovement();
         pathFinding = pathFind;
     }
 
@@ -69,16 +70,21 @@ public class EmployeeMovement : MonoBehaviour
 
         pathIndex = 0;
         IsMoving = true;
-        ReflashAnimation();
+        animationNeedsSync = true;
         return true;
     }
 
     public void StopMove()
     {
+        ResetMovement();
+    }
+
+    private void ResetMovement()
+    {
         IsMoving = false;
         currentPath = null;
         pathIndex = 0;
-        ReflashAnimation();
+        animationNeedsSync = true;
     }
 
     private void Update()
@@ -128,10 +134,24 @@ public class EmployeeMovement : MonoBehaviour
         return false;
     }
 
-    private void ReflashAnimation()
+    private void OnEnable()
     {
-        if( anim != null )
-            anim.SetBool( HashIsMove, IsMoving );
+        animationNeedsSync = true;
+    }
+
+    private void LateUpdate()
+    {
+        SyncAnimation();
+    }
+
+    private void SyncAnimation()
+    {
+        if( !animationNeedsSync || anim == null || !anim.isActiveAndEnabled ||
+            !anim.isInitialized || anim.runtimeAnimatorController == null )
+            return;
+
+        anim.SetBool( HashIsMove, IsMoving );
+        animationNeedsSync = false;
     }
 
     private void ReflashDirection( Vector3 waypoint )
@@ -152,5 +172,6 @@ public class EmployeeMovement : MonoBehaviour
     private void OnDisable()
     {
         StopMove();
+        SyncAnimation();
     }
 }

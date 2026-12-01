@@ -6,6 +6,51 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+[Serializable]
+public class PBuildingCraft
+{
+    public string ItemId;
+    public int Count;
+    public float RemainingSeconds;
+}
+
+[Serializable]
+public class PBuildingInfo
+{
+    public Dictionary<string, List<ItemStack>> Materials = new Dictionary<string, List<ItemStack>>();
+    public Dictionary<string, List<ItemStack>> Products = new Dictionary<string, List<ItemStack>>();
+    public Dictionary<string, PBuildingCraft> Crafts = new Dictionary<string, PBuildingCraft>();
+    public List<ItemStack> PlayerItems = new List<ItemStack>();
+
+    public static string GetKey(int standId) => "D" + standId;
+
+    public void Normalize()
+    {
+        Materials ??= new Dictionary<string, List<ItemStack>>();
+        Products ??= new Dictionary<string, List<ItemStack>>();
+        Crafts ??= new Dictionary<string, PBuildingCraft>();
+        PlayerItems ??= new List<ItemStack>();
+    }
+
+    public void SetProduct(int standId, string itemId, int count)
+    {
+        var products = new List<ItemStack>();
+        if (!string.IsNullOrEmpty(itemId) && count > 0)
+            products.Add(new ItemStack { itemId = itemId, count = count });
+        Products[GetKey(standId)] = products;
+    }
+
+    public Param FormatJsonData()
+    {
+        var param = new Param();
+        param.Add(nameof(Materials), Materials);
+        param.Add(nameof(Products), Products);
+        param.Add(nameof(Crafts), Crafts);
+        param.Add(nameof(PlayerItems), PlayerItems);
+        return param;
+    }
+}
+
 //IsDifferent는 해당 값이 다른지 같은지 판단하기위해서 만든겁니다.
 //변경된 값만 서버에 전송하거나 할때 사용합니다.
 

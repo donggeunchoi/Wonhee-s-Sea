@@ -45,14 +45,15 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
     StandRecipeData standRecipeData = null;
     List<StandRecipeInputData> recipeInputDatas = new List<StandRecipeInputData>();
     
-    private bool isProcessing = false;
-
-    // 입력 버퍼 : itemId -> count
-    private Dictionary<string, int> inputBuffer = new Dictionary<string, int>();
-
-    // 출력 적재 정보
-    private string outputItemId;
-    private int outputStockCount = 0;
+    private BuildingProduction production;
+    private bool isProcessing => production != null && production.IsProcessing;
+    private Dictionary<string, int> inputBuffer => production.Inputs;
+    private string outputItemId => production?.OutputItemId;
+    private int outputStockCount
+    {
+        get => production?.OutputCount ?? 0;
+        set => production.OutputCount = value;
+    }
 
     private Inventory lastInventory;
     private readonly Dictionary<Inventory, string> dicReservedOutputs = new Dictionary<Inventory, string>();
@@ -77,11 +78,18 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
             return;
         }
 
-        StandManager.Ins.Register( this );
+        production = UserManager.Ins.GetBuildingProduction(standID, standRecipeData, recipeInputDatas,
+            true, maxOutputCapacity, autoContinueIfHasInput);
+        production.Completed += OnProductionCompleted;
+        StandManager.Ins.Register(this);
+        StartCoroutine(RefreshRestoredOutput());
     }
 
     private void OnDestroy()
     {
+        if (production != null)
+            production.Completed -= OnProductionCompleted;
+
         if( StandManager.Ins != null )
             StandManager.Ins.Unregister( this );
     }
@@ -131,13 +139,14 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
         if (inv == null)
             return;
 
-        if (standRecipeData == null)
+        if (production == null)
         {
             Debug.LogWarning($"[CTStandContent] 초기화가 완료되지 않아 Interact 불가. standID={standID}", this);
             return;
         }
 
         lastInventory = inv;
+        int previousOutputCount = outputStockCount;
 
         // 1. 완성품이 쌓여있으면 우선 회수
         if (!string.IsNullOrEmpty(outputItemId) && outputStockCount > 0)
@@ -146,14 +155,15 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
         }
 
         // 2. 인벤토리에서 재료를 버퍼로 이동
-        DepositInputFromInventory(inv);
-
-        TryStartProcess();
+        bool deposited = DepositInputFromInventory(inv);
+        bool started = production.TryStart();
+        if (deposited || started || previousOutputCount != outputStockCount)
+            BackendManager.Ins?.SaveData();
     }
 
     public int GetInputSpace( string itemId )
     {
-        if( standRecipeData == null || string.IsNullOrEmpty( itemId ) || recipeInputDatas == null )
+        if( production == null || standRecipeData == null || string.IsNullOrEmpty( itemId ) || recipeInputDatas == null )
             return 0;
 
         foreach( var req in recipeInputDatas )
@@ -185,25 +195,17 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
             return false;
         }
 
-        TryStartProcess();
+        production.TryStart();
         return true;
     }
 
-    private void TryStartProcess()
-    {
-        if( isProcessing || CanConsumeInputForOneCraft() == false )
-            return;
-
-        ConsumeInputForOneCraft();
-        StartCoroutine( CoProcess() );
-    }
-
-    private void DepositInputFromInventory(Inventory inv)
+    private bool DepositInputFromInventory(Inventory inv)
     {
         if (recipeInputDatas == null || recipeInputDatas.Count == 0)
-            return;
+            return false;
 
         // 한 번 상호작용당 "1회 제작분"만 채우기
+        bool deposited = false;
         for (int i = 0; i < recipeInputDatas.Count; i++)
         {
             var req = recipeInputDatas[i];
@@ -211,18 +213,19 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
             if (string.IsNullOrEmpty(req.inputItemId1.ToString()) || req.inputCount <= 0)
                 continue;
 
-            TryDepositOneInput(inv, req.inputItemId1, req.inputCount);
-            TryDepositOneInput(inv, req.inputItemId2, req.inputCount);
+            deposited |= TryDepositOneInput(inv, req.inputItemId1, req.inputCount);
+            deposited |= TryDepositOneInput(inv, req.inputItemId2, req.inputCount);
         }
+        return deposited;
     }
 
-    private void TryDepositOneInput(Inventory inv, int inputItemId, int needCount)
+    private bool TryDepositOneInput(Inventory inv, int inputItemId, int needCount)
     {
         if (inv == null)
-            return;
+            return false;
 
         if (inputItemId <= 0 || needCount <= 0)
-            return;
+            return false;
 
         string itemId = inputItemId.ToString();
         int buffered = GetBufferedCount(itemId);
@@ -230,18 +233,21 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
         int space = capacity - buffered;
 
         if (space <= 0)
-            return;
+            return false;
 
         int have = inv.CountOf(itemId);
 
         if (have <= 0)
-            return;
+            return false;
 
         // 각 재료를 한 번 호출할 때 최대 1회 제작분만 투입한다.
         int toMove = Mathf.Min(have, Mathf.Min(needCount, space));
 
-        if (inv.TryRemove(itemId, toMove))
-            AddToBuffer(itemId, toMove);
+        if (!inv.TryRemove(itemId, toMove))
+            return false;
+
+        AddToBuffer(itemId, toMove);
+        return true;
     }
 
     private void AddToBuffer(string itemId, int add)
@@ -266,112 +272,18 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
         return 0;
     }
 
-    private bool CanConsumeInputForOneCraft()
+    private IEnumerator RefreshRestoredOutput()
     {
-        if (standRecipeData == null)
-            return false;
-
-        if (recipeInputDatas == null || recipeInputDatas.Count == 0)
-            return false;
-
-        if (string.IsNullOrEmpty(standRecipeData.outputItemId.ToString()))
-            return false;
-
-        if (outputStockCount >= maxOutputCapacity)
-            return false;
-
-        for (int i = 0; i < recipeInputDatas.Count; i++)
-        {
-            var req = recipeInputDatas[i];
-            if (req.inputCount <= 0)
-                continue;
-
-            // inputItemId1 검사
-            if (!HasEnoughBuffered(req.inputItemId1, req.inputCount))
-                return false;
-
-            // inputItemId2 검사
-            if (!HasEnoughBuffered(req.inputItemId2, req.inputCount))
-                return false;
-        }
-
-        return true;
-    }
-    private bool HasEnoughBuffered(int inputItemId, int needCount)
-    {
-        // ID가 0 이하라면 "없는 슬롯"으로 보고 통과
-        if (inputItemId <= 0)
-            return true;
-
-        string itemId = inputItemId.ToString();
-        int buffered = GetBufferedCount(itemId);
-
-        return buffered >= needCount;
-    }
-
-    private void ConsumeInputForOneCraft()
-    {
-        if (recipeInputDatas == null || recipeInputDatas.Count == 0)
-            return;
-
-        for (int i = 0; i < recipeInputDatas.Count; i++)
-        {
-            var req = recipeInputDatas[i];
-
-            if (req.inputCount <= 0)
-                continue;
-
-            ConsumeOneInput(req.inputItemId1, req.inputCount);
-            ConsumeOneInput(req.inputItemId2, req.inputCount);
-        }
-    }
-    private void ConsumeOneInput(int inputItemId, int count)
-    {
-        if (inputItemId <= 0)
-            return;
-
-        if (count <= 0)
-            return;
-
-        string itemId = inputItemId.ToString();
-
-        if (!inputBuffer.ContainsKey(itemId))
-            return;
-
-        inputBuffer[itemId] -= count;
-
-        if (inputBuffer[itemId] <= 0)
-            inputBuffer.Remove(itemId);
-    }
-
-    private IEnumerator CoProcess()
-    {
-        isProcessing = true;
-
-        float processTime = Mathf.Max(0f, standRecipeData.ProcessTime);
-        yield return new WaitForSeconds(processTime);
-
-        outputItemId = standRecipeData.outputItemId.ToString();
-
-        if (!string.IsNullOrEmpty(outputItemId) && standRecipeData.outputCount > 0)
-        {
-            int canStore = Mathf.Max(0, maxOutputCapacity - outputStockCount);
-            int add = Mathf.Min(canStore, standRecipeData.outputCount);
-            outputStockCount += add;
-        }
-
-        isProcessing = false;
-
-        if (autoPickupIfPossible && lastInventory != null && !string.IsNullOrEmpty(outputItemId) && outputStockCount > 0)
-            TryPickupOutput(lastInventory);
-
+        yield return null;
         RefreshOutputVisual();
+    }
 
-        if (autoContinueIfHasInput && !isProcessing && CanConsumeInputForOneCraft())
-        {
-            ConsumeInputForOneCraft();
-            StartCoroutine(CoProcess());
-        }
+    private void OnProductionCompleted()
+    {
+        if (autoPickupIfPossible && lastInventory != null)
+            TryPickupOutput(lastInventory);
+        else
+            RefreshOutputVisual();
     }
 
     private void TryPickupOutput(Inventory inv)
@@ -397,7 +309,6 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
             outputStockCount = 0;
 
         RefreshOutputVisual();
-        TryStartProcess();
     }
 
     public int GetAvailableCount( string itemId )
@@ -453,8 +364,8 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
             return false;
         }
 
+        production.TryStart();
         RefreshOutputVisual();
-        TryStartProcess();
         BackendManager.Ins.SaveData();
         return true;
     }

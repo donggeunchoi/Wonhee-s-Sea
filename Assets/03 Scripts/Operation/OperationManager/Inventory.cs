@@ -219,6 +219,26 @@ public class Inventory : MonoBehaviour
         return true;
     }
 
+    internal void RestoreTownItems(List<ItemStack> items)
+    {
+        int index = 0;
+        foreach (var item in items)
+        {
+            if (item.IsEmpty)
+                continue;
+
+            // A capacity change must not discard items from a saved inventory.
+            if (index == Slots.Count)
+                Slots.Add(item);
+            else
+                Slots[index] = item;
+            index++;
+        }
+
+        SyncVisualFromSlots();
+        OnChange?.Invoke();
+    }
+
     public bool TryRemove(string itemId, int amount)
     {
         if (string.IsNullOrEmpty(itemId))

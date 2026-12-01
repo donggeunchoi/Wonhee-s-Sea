@@ -8,6 +8,84 @@ public class UserManager : Singleton<UserManager>
    public PuserInfo userInfo = new PuserInfo();
    public PDungeonInfo dungeonInfo = new PDungeonInfo();
     public PEquipInfo equipInfo = new PEquipInfo();
+    internal PBuildingInfo buildingInfo = new PBuildingInfo();
+    private readonly Dictionary<int, BuildingProduction> buildingProduction = new Dictionary<int, BuildingProduction>();
+    private Inventory townInventory;
+    private bool applicationPaused;
+    private bool skipProductionFrame;
+    private float productionCheckpointTime;
+    private const float ProductionCheckpointInterval = 10f;
+
+    internal void LoadBuildingInfo(PBuildingInfo data)
+    {
+        buildingInfo = data ?? new PBuildingInfo();
+        buildingInfo.Normalize();
+        buildingProduction.Clear();
+        townInventory = null;
+        productionCheckpointTime = 0f;
+    }
+
+    internal BuildingProduction GetBuildingProduction(int standId, StandRecipeData recipe,
+        List<StandRecipeInputData> inputs, bool useSecondInput, int capacity, bool autoContinue)
+    {
+        if (!buildingProduction.TryGetValue(standId, out var production))
+        {
+            production = new BuildingProduction(buildingInfo, standId, recipe, inputs, useSecondInput, capacity, autoContinue);
+            buildingProduction.Add(standId, production);
+        }
+        return production;
+    }
+
+    internal void RestoreTownInventory(Inventory inventory)
+    {
+        inventory.RestoreTownItems(buildingInfo.PlayerItems);
+        townInventory = inventory;
+    }
+
+    internal void CaptureBuildingInfo()
+    {
+        foreach (var entry in buildingProduction)
+            entry.Value.Capture(buildingInfo, entry.Key);
+
+        if (townInventory != null)
+            buildingInfo.PlayerItems = townInventory.Slots.FindAll(item => !item.IsEmpty);
+    }
+
+    private void Update()
+    {
+        if (applicationPaused)
+            return;
+        if (skipProductionFrame)
+        {
+            skipProductionFrame = false;
+            return;
+        }
+
+        bool completed = false;
+        bool processing = false;
+        foreach (var production in buildingProduction.Values)
+        {
+            completed |= production.Advance(Time.unscaledDeltaTime);
+            processing |= production.IsProcessing;
+        }
+
+        if (processing)
+            productionCheckpointTime += Time.unscaledDeltaTime;
+
+        if (completed || productionCheckpointTime >= ProductionCheckpointInterval)
+        {
+            productionCheckpointTime = 0f;
+            BackendManager.Ins?.SaveData();
+        }
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        applicationPaused = paused;
+        skipProductionFrame = !paused;
+        if (paused && buildingProduction.Count > 0)
+            BackendManager.Ins?.SaveData();
+    }
    
 
     public Subject<int> OnFishID = new Subject<int>();
@@ -179,6 +257,7 @@ public class UserManager : Singleton<UserManager>
 
     public void SetDungeonSpawnFishIdsFromPlacedStands()
     {
+        BackendManager.Ins?.SaveData();
         dungeonSpawnFishIds.Clear();
 
         HashSet<int> placedStandIds = GetPlacedContentStandIds();
