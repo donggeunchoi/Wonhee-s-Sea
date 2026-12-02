@@ -230,8 +230,7 @@ public class Employee : MonoBehaviour
             checkoutStand != checkout || movement == null || !movement.isActiveAndEnabled )
             return false;
 
-        UserManager.Ins.AddGold( gold );
-        return true;
+        return UserManager.Ins != null && UserManager.Ins.TryAddGold( gold );
     }
 
     private void MoveToStandby()

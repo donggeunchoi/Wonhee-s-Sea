@@ -593,11 +593,17 @@ public class UserManager : Singleton<UserManager>
 
     public void AddGold(int amount)
     {
-        if (amount <= 0 || userInfo.gold > int.MaxValue - amount)
-            return;
+        TryAddGold( amount );
+    }
+
+    public bool TryAddGold( int amount )
+    {
+        if( userInfo == null || amount <= 0 || userInfo.gold > int.MaxValue - amount )
+            return false;
 
         userInfo.AddGold(amount);
         RecordCollection(ECollectionType.Gold, amount);
+        return true;
     }
 
     public void AddDia(int amount)
