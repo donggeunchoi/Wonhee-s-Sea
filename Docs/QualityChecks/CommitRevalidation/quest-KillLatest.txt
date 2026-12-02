@@ -1,0 +1,8 @@
+PASS Dedicated quest account; guest login never called
+PASS Dedicated quest account authentication
+PASS Fresh crash test begins from acknowledged server state
+PASS Latest mutation accepted through existing UserManager
+PASS Latest mutation save is in flight before actual process kill
+PASS Recovery journal exists before process termination
+PASS No runtime exception before planned shutdown
+PLANNED abrupt termination of this isolated Unity process
