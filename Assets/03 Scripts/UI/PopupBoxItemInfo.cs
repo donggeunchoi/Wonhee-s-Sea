@@ -122,7 +122,7 @@ public class PopupBoxItemInfo : MonoBehaviour
         objEquipped.SetActive( data.isEquipped );
         txCategory.text = data.category;
         txCategory.transform.parent.gameObject.SetActive( string.IsNullOrEmpty( data.category ) == false );
-        txOwnedCount.text = string.Format( "보유 {0:N0}개", data.ownedCount );
+        txOwnedCount.text = string.Format( UserManager.Ins.GetString( StringID.OWNED_COUNT ), data.ownedCount );
         txOwnedCount.transform.parent.gameObject.SetActive( data.hasOwnedCount );
         txName.text = data.name;
         txDescription.text = data.description;
@@ -158,7 +158,7 @@ public class PopupBoxItemInfo : MonoBehaviour
         rectUpgrade.gameObject.SetActive( data.hasUpgrade );
         if( data.hasUpgrade )
         {
-            txUpgradeLevel.text = string.Format( "Lv. {0} → <color=#087BFF>Lv. {1}</color>", data.level, data.level + 1 );
+            txUpgradeLevel.text = string.Format( UserManager.Ins.GetString( StringID.UPGRADE_LEVEL ), data.level, data.level + 1 );
             imgUpgradeCost.sprite = data.upgradeCostIcon;
             imgUpgradeCost.enabled = data.upgradeCostIcon != null;
             imgUpgradeCost.color = Color.white;

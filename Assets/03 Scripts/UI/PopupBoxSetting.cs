@@ -98,6 +98,9 @@ public class PopupBoxSetting : MonoBehaviour
                 tap.btTap = CreateButton( rectPanel, tap.settingType.ToString(), string.Empty, new Vector2( tabLeft, 0.745f ), new Vector2( tabLeft + 0.16f, 0.83f ), Color.white );
                 tap.btTap.image.preserveAspect = true;
             }
+            int tabStringID = tap.settingType == SettingType.Settings ? StringID.SETTINGS : tap.settingType == SettingType.Graphics ? StringID.GRAPHICS : tap.settingType == SettingType.Service ? StringID.SERVICE : StringID.ACCOUNT;
+            var txTab = CreateText( tap.btTap.image.rectTransform, "TabLabel", string.Empty, new Vector2( 0.07f, 0.08f ), new Vector2( 0.93f, 0.47f ), 30 );
+            txTab.gameObject.AddComponent<LocalizedText>().InitData( tabStringID );
             tap.btTap.transition = Selectable.Transition.None;
 
             tap.rectContent = CreateRect( rectPanel, tap.settingType + "Content", new Vector2( 0.155f, 0.22f ), new Vector2( 0.845f, 0.725f ) );
@@ -140,8 +143,10 @@ public class PopupBoxSetting : MonoBehaviour
         {
             var userManager = UserManager.Ins;
             string accountId = userManager?.userGamerID;
-            txNickname.text = string.IsNullOrEmpty( userManager?.userNickName ) ? "닉네임 없음" : userManager.userNickName;
-            txAccountId.text = string.IsNullOrEmpty( accountId ) ? "계정 ID 없음" : accountId;
+            string noNickname = userManager != null ? userManager.GetString( StringID.NO_NICKNAME ) : StringID.GetDefault( StringID.NO_NICKNAME );
+            string noAccountId = userManager != null ? userManager.GetString( StringID.NO_ACCOUNT_ID ) : StringID.GetDefault( StringID.NO_ACCOUNT_ID );
+            txNickname.text = string.IsNullOrEmpty( userManager?.userNickName ) ? noNickname : userManager.userNickName;
+            txAccountId.text = string.IsNullOrEmpty( accountId ) ? noAccountId : accountId;
             btCopyId.interactable = string.IsNullOrEmpty( accountId ) == false;
         }
     }
@@ -155,6 +160,7 @@ public class PopupBoxSetting : MonoBehaviour
 
     public void ReflashLanguage( ELanguage language )
     {
+        ReflashTap( CurrentSettingType );
         foreach( var pair in dicLanguageButtons )
         {
             bool isSelected = pair.Key == language;
@@ -177,7 +183,6 @@ public class PopupBoxSetting : MonoBehaviour
                 var rectLanguage = CreateRow( tap.rectContent, 2, "언어" );
                 var txLanguageLabel = rectLanguage.GetComponentInChildren<TextMeshProUGUI>();
                 txLanguageLabel.rectTransform.anchorMax = new Vector2( 0.26f, 1 );
-                txLanguageLabel.gameObject.AddComponent<LocalizedText>().InitData( StringID.LANGUAGE );
                 for( int i = 0; i < languageStringIDs.Length; i++ )
                 {
                     int languageIndex = i;
@@ -269,9 +274,11 @@ public class PopupBoxSetting : MonoBehaviour
         void ReflashVolume()
         {
             txValue.text = string.Format( "{0:0}%", slider.value * 100f );
-            txMute.text = isMuted ? "음 켜기" : "음소거";
+            txMute.text = UserManager.Ins.GetString( isMuted ? StringID.UNMUTE : StringID.MUTE );
             ApplyVolume( mixerParameter, isMuted ? 0f : slider.value );
         }
+
+        UserManager.Ins.OnLanguageChanged.Subscribe( _ => ReflashVolume() ).AddTo( this );
 
         slider.onValueChanged.AddListener( value =>
         {
@@ -313,7 +320,10 @@ public class PopupBoxSetting : MonoBehaviour
     {
         float top = 1f - index * 0.245f;
         var row = CreateImage( parent, label, new Vector2( 0, top - 0.216f ), new Vector2( 1, top ), ROW_COLOR );
-        CreateText( row.rectTransform, "Label", label, new Vector2( 0.06f, 0 ), new Vector2( 0.69f, 1 ), 34, TextAlignmentOptions.MidlineLeft );
+        var txLabel = CreateText( row.rectTransform, "Label", label, new Vector2( 0.06f, 0 ), new Vector2( 0.69f, 1 ), 34, TextAlignmentOptions.MidlineLeft );
+        int stringID = StringID.FindID( label );
+        if( stringID > 0 )
+            txLabel.gameObject.AddComponent<LocalizedText>().InitData( stringID );
         return row.rectTransform;
     }
 
@@ -327,7 +337,12 @@ public class PopupBoxSetting : MonoBehaviour
         colors.disabledColor = new Color( 1f, 1f, 1f, 0.55f );
         bt.colors = colors;
         if( string.IsNullOrEmpty( label ) == false )
-            CreateText( image.rectTransform, "Label", label, new Vector2( 0.04f, 0.02f ), new Vector2( 0.96f, 0.98f ), 32 );
+        {
+            var txLabel = CreateText( image.rectTransform, "Label", label, new Vector2( 0.04f, 0.02f ), new Vector2( 0.96f, 0.98f ), 32 );
+            int stringID = StringID.FindID( label );
+            if( stringID > 0 && name != "Mute" && name.StartsWith( "Language", StringComparison.Ordinal ) == false )
+                txLabel.gameObject.AddComponent<LocalizedText>().InitData( stringID );
+        }
         return bt;
     }
 

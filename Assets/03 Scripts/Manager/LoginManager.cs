@@ -51,7 +51,7 @@ public class LoginManager : MonoBehaviour
             guestButtonLabel = txTMP != null ? txTMP.text : txLegacy != null ? txLegacy.text : string.Empty;
         }
 
-        SetLoadingMessage("백엔드 초기화 중...");
+        SetLoadingMessage( UserManager.Ins.GetString( StringID.BOOT_INIT ) );
         SetAuthGroupActive(false);
 
         SetLoginButtons();
@@ -164,7 +164,7 @@ public class LoginManager : MonoBehaviour
 
         if (!isInitDone)
         {
-            SetLoadingMessage("아직 초기화 중입니다...");
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.STILL_INIT ) );
             return;
         }
 
@@ -173,7 +173,7 @@ public class LoginManager : MonoBehaviour
 
         if (isGoogle && Application.isEditor)
         {
-            SetLoadingMessage("구글 로그인은 Android 또는 iOS 기기에서 테스트해주세요.");
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.GOOGLE_DEVICE ) );
             return;
         }
 
@@ -181,7 +181,7 @@ public class LoginManager : MonoBehaviour
 
         SetAuthGroupActive(false);
 
-        SetLoadingProgress( isGoogle ? "Google 계정 인증 중..." : "게스트 로그인 중..." );
+        SetLoadingProgress( UserManager.Ins.GetString( isGoogle ? StringID.GOOGLE_LOGIN : StringID.GUEST_PROGRESS ) );
 
         try
         {
@@ -195,7 +195,7 @@ public class LoginManager : MonoBehaviour
             isLoginInProgress = false;
 
             Debug.LogError("[Login] Login exception: " + exception);
-            SetLoadingMessage("로그인 실행 오류: " + exception.Message);
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.LOGIN_ERROR ) );
             SetAuthGroupActive(true);
         }
     }
@@ -214,10 +214,7 @@ public class LoginManager : MonoBehaviour
 
             Debug.LogError("[Login] Login failed: " + errorMessage);
 
-            if (string.IsNullOrEmpty(errorMessage))
-                errorMessage = "로그인에 실패했습니다. 다시 시도해주세요.";
-
-            SetLoadingMessage(errorMessage);
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.LOGIN_FAILED ) );
             SetAuthGroupActive(true);
 
             return;
@@ -316,11 +313,11 @@ public class LoginManager : MonoBehaviour
 
         if( !isGameDataLoaded )
         {
-            SetLoadingProgress( $"플레이어 데이터 불러오는 중 ({loadedGameData.Count}/{totalCount})" );
+            SetLoadingProgress( string.Format( UserManager.Ins.GetString( StringID.USERDATA_PROGRESS ), loadedGameData.Count, totalCount ) );
             return;
         }
 
-        SetLoadingProgress( "게임 설정 데이터 불러오는 중..." );
+        SetLoadingProgress( UserManager.Ins.GetString( StringID.CHART_LOADING ) );
     }
 
     private void SetLoadingProgress( string message )
@@ -328,7 +325,7 @@ public class LoginManager : MonoBehaviour
         const int AUTH_AND_CHART_STEP_COUNT = 2;
         int completedSteps = loadedGameData.Count + ( isLoginDone ? 1 : 0 ) + ( isChartDataLoaded ? 1 : 0 );
         int progress = completedSteps * 100 / ( totalCount + AUTH_AND_CHART_STEP_COUNT );
-        SetLoadingMessage( $"{progress}%\n{message}" );
+        SetLoadingMessage( string.Format( UserManager.Ins.GetString( StringID.LOADING_PROGRESS ), progress, message ) );
     }
 
     // 게임 씬 이동 조건 검사
@@ -349,20 +346,20 @@ public class LoginManager : MonoBehaviour
         if (string.IsNullOrEmpty(nextSceneName))
         {
             Debug.LogError("[Login] Next scene name is empty.");
-            SetLoadingMessage("이동할 게임 씬이 설정되지 않았습니다.");
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.NO_SCENE ) );
             return;
         }
 
         if (!Application.CanStreamedLevelBeLoaded(nextSceneName))
         {
             Debug.LogError("[Login] Scene not found in build: " + nextSceneName);
-            SetLoadingMessage("게임 씬을 찾을 수 없습니다. 빌드 설정을 확인해주세요.");
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.MISSING_SCENE ) );
             return;
         }
 
         isSceneLoading = true;
 
-        SetLoadingProgress( "데이터 로드 완료" );
+        SetLoadingProgress( UserManager.Ins.GetString( StringID.LOAD_DONE ) );
         Observable.NextFrame().Subscribe( _ => LoadGameScene() ).AddTo( this );
     }
 
@@ -406,7 +403,7 @@ public class LoginManager : MonoBehaviour
         if( btAuthGuest == null )
             return;
 
-        string label = isRetry ? UserManager.Ins.GetString( StringID.RETRY ) : guestButtonLabel;
+        string label = UserManager.Ins != null ? UserManager.Ins.GetString( isRetry ? StringID.RETRY : StringID.GUEST_LOGIN ) : guestButtonLabel;
         var txTMP = btAuthGuest.GetComponentInChildren<TMP_Text>( true );
         var txLegacy = btAuthGuest.GetComponentInChildren<Text>( true );
         if( txTMP != null )

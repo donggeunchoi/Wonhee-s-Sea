@@ -497,32 +497,32 @@ public class UserManager : Singleton<UserManager>
         switch( type )
         {
             case ECollectionType.EnterScene:
-                return quest.CollectionType2 == ( int ) EQuestSceneType.Dungeon ? "바다 입장" : "타운 입장";
+                return GetString( quest.CollectionType2 == ( int ) EQuestSceneType.Dungeon ? StringID.ENTER_DUNGEON : StringID.ENTER_TOWN );
             case ECollectionType.UnlockStand:
             {
                 var stand = JsonManager.Ins.GetDataByKey<StandData>( quest.CollectionType2, data => data.standId );
-                return quest.CollectionType2 == 0 ? "시설 해금" : string.Format( "{0} 해금", stand != null ? stand.name : quest.CollectionType2.ToString() );
+                return quest.CollectionType2 == 0 ? GetString( StringID.UNLOCK_STAND ) : GetString( StringID.UNLOCK_NAME, GetStandName( quest.CollectionType2, stand != null ? stand.name : quest.CollectionType2.ToString() ) );
             }
             case ECollectionType.Gold:
-                return "골드 획득";
+                return GetString( StringID.GOLD_GET );
             case ECollectionType.Dia:
-                return "다이아 획득";
+                return GetString( StringID.DIA_GET );
             case ECollectionType.Rating:
-                return "평판 획득";
+                return GetString( StringID.RATING_GET );
             case ECollectionType.SushiProduced:
                 if( quest.CollectionType2 == 0 )
-                    return "전체 초밥 만들기";
+                    return GetString( StringID.ALL_SUSHI );
                 break;
         }
 
         int itemID = type == ECollectionType.Ingredient && quest.CollectionType3 > 0 ? quest.CollectionType3 : quest.CollectionType2;
         var item = JsonManager.Ins.GetDataByKey<ItemDataTable>( itemID, data => data.itemId );
-        string name = item != null ? item.name : itemID.ToString();
+        string name = GetItemName( itemID, item != null ? item.name : itemID.ToString() );
         if( type == ECollectionType.DungeonFishCaught )
-            return string.Format( "{0} 잡고 귀환", name );
+            return GetString( StringID.CATCH_RETURN, name );
         if( type == ECollectionType.SushiProduced )
-            return string.Format( "{0} 만들기", name );
-        return string.Format( "{0} 획득", name );
+            return GetString( StringID.PRODUCE, name );
+        return GetString( StringID.ACQUIRE, name );
     }
 
     internal void InitializeTownCollections()

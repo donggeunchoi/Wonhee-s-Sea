@@ -42,7 +42,7 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
 
         itemTable = JsonManager.Ins.GetJson<ItemDataTable>().Find(info => info.itemId == _storeData.targetId);
         txName.text = itemTable != null ? UserManager.Ins.GetItemName( itemTable.itemId, itemTable.name ) : string.Empty;
-        txCost.text = _storeData.sellCost.ToString();
+        txCost.text = _storeData.sellCost.ToString( "N0" );
         ReflashBuyButton();
     }
 

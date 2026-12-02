@@ -69,7 +69,7 @@ public class LocalizedText : MonoBehaviour
         txLegacy = GetComponent<Text>();
         string original = txTMP != null ? txTMP.text : txLegacy != null ? txLegacy.text : null;
         int overrideID = StringID.FindID( original );
-        if( overrideID > 0 )
+        if( stringID <= 0 && overrideID > 0 )
             stringID = overrideID;
     }
 

@@ -49,9 +49,13 @@ public class PopupBoxShop : MonoBehaviour
     StoreData selectedStore;
     ItemDataTable selectedItem;
     Sprite selectedIcon;
+    GridLayoutGroup itemGrid;
+    ScrollRect scrollRect;
 
     private void Awake()
     {
+        itemGrid = itemTransform.GetComponent<GridLayoutGroup>();
+        scrollRect = storeScrollView.GetComponent<ScrollRect>();
         storeDatas = JsonManager.Ins.GetJson<StoreData>();
         foreach (var tap in storeTaps)
         {
@@ -157,9 +161,10 @@ public class PopupBoxShop : MonoBehaviour
 
     void InitData(EStoreType type)
     {
-        txGold.text = string.Format("{0}", UserManager.Ins.userInfo.gold);
-        txDia.text = string.Format("{0}", UserManager.Ins.userInfo.dia);
-        txEnchant.text = string.Format("{0}", UserManager.Ins.userInfo.enchant);
+        bool isCategoryChanged = currentType != type;
+        txGold.text = UserManager.Ins.userInfo.gold.ToString( "N0" );
+        txDia.text = UserManager.Ins.userInfo.dia.ToString( "N0" );
+        txEnchant.text = UserManager.Ins.userInfo.enchant.ToString( "N0" );
 
         var storeJsons = storeDatas.FindAll(info => info.storeType == (int)type);
 
@@ -196,5 +201,38 @@ public class PopupBoxShop : MonoBehaviour
         {
             shopItemContents[i].gameObject.SetActive(false);
         }
+
+        ReflashGrid();
+        if( isCategoryChanged && scrollRect != null )
+        {
+            scrollRect.StopMovement();
+            scrollRect.content.anchoredPosition = Vector2.zero;
+            scrollRect.verticalNormalizedPosition = 1f;
+        }
+    }
+
+    private void OnRectTransformDimensionsChange()
+    {
+        ReflashGrid();
+    }
+
+    void ReflashGrid()
+    {
+        var contentRect = itemTransform as RectTransform;
+        if( itemGrid == null || contentRect == null )
+            return;
+
+        float width = ( contentRect.rect.width - itemGrid.padding.horizontal - itemGrid.spacing.x ) / 2f;
+        if( width <= 0f )
+            return;
+
+        Vector2 size = new Vector2( width, width * 1.12f );
+        if( itemGrid.cellSize != size )
+            itemGrid.cellSize = size;
+    }
+
+    public void OnClickClose()
+    {
+        gameObject.SetActive( false );
     }
 }

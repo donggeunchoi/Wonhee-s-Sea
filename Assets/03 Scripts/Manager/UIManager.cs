@@ -80,17 +80,17 @@ public class UIManager : Singleton<UIManager>
         var quest = user.ActiveMainQuest;
         if (quest == null)
         {
-            txQuest.text = user.IsMainQuestReady ? "메인 퀘스트 완료" : string.Empty;
+            txQuest.text = user.IsMainQuestReady ? user.GetString( StringID.QUEST_COMPLETE ) : string.Empty;
             return;
         }
 
         double progress = System.Math.Min( quest.Value, user.GetMainQuestProgress( quest ) );
-        txQuest.text = string.Format( "{0} : {1:0} / {2}", user.GetMainQuestLabel( quest ), progress, quest.Value );
+        txQuest.text = user.GetString( StringID.QUEST_PROGRESS, user.GetMainQuestLabel( quest ), progress, quest.Value );
     }
 
     void InitData()
     {
-        txLevel.text = string.Format("Lv.{0}", UserManager.Ins.userInfo.level);
+        txLevel.text = UserManager.Ins.GetString( StringID.LEVEL, UserManager.Ins.userInfo.level );
         txGold.text = string.Format("{0}", UserManager.Ins.userInfo.gold);
         txRating.text = string.Format("{0}", UserManager.Ins.userInfo.exp);
 
@@ -142,6 +142,7 @@ public class UIManager : Singleton<UIManager>
 
     void ReflashLanguage()
     {
+        InitData();
         if( popupBoxSetting != null && popupBoxSetting.TryGetComponent( out PopupBoxSetting setting ) )
             setting.ReflashLanguage( UserManager.Ins.currentLanguage );
 
