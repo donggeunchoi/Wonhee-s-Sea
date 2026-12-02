@@ -20,4 +20,4 @@ DungeonManager.ReturnToTown은 먼저 준비 상태를 검사하고 성공한 �
 
 전용 계정과 Unity 독립 복사본에서 실제 PlayerInventory / RequestReturn / ReturnToTown을 사용한다. 임시 체크포인트 파일을 실제로 잠가 쓰기 실패를 발생시키고 결과 씬 유지·재시도·중복 방지를 검사한다. 성공 정산은 서버 확인 전 실제 테스트 프로세스를 종료하고 새 프로세스로 복구한다. 테스트용 어획은 AddFish로 공급하므로 물리 공격·포획 조작 검증과 구분한다. Android 실기기 검증은 사용자 답변에 따라 후속으로 둔다.
 
-대상 PC 검사 통과: 실제 결과창 버튼의 EventSystem 포인터 입력, 파일 잠금 실패·재시도·지급 상한 거절·중복 입력 및 실제 강제 종료 후 새 프로세스 복구. 컴파일/NullReferenceException/MissingReferenceException 0건, 대상 3개 씬 1,732개 컴포넌트 Missing0. 실제 네트워크 단절 및 Android는 미실행이다. 상세: WorkLogs/2026-12-02-dungeon-settlement-checkpoint.md 및 QualityChecks/2026-12-02-dungeon-settlement.txt.
+대상 PC 검사 통과: 실제 결과창 버튼의 EventSystem 포인터 입력, 파일 잠금 실패·재시도·지급 상한 거절·중복 입력 및 실제 강제 종료 후 새 프로세스 복구. 컴파일/NullReferenceException/MissingReferenceException 0건, 대상 3개 씬 1,732개 컴포넌트 Missing0. 실제 네트워크 단절 및 Android는 미실행이다. 상세: WorkLogs/2026-12-02-dungeon-settlement-checkpoint.md 및 QualityChecks/2026-12-02-dungeon-settlement.md.

@@ -21,11 +21,11 @@
 
 ## 증거와 재실행
 
-- Docs/QualityChecks/2026-12-02-skin-animation.txt (405 PASS)
-- Docs/QualityChecks/2026-12-02-skin-references.txt
-- Docs/QualityChecks/2026-12-02-skin-source-hashes.txt
+- Docs/QualityChecks/2026-12-02-skin-animation.md (405 PASS)
+- Docs/QualityChecks/2026-12-02-skin-references.md
+- Docs/QualityChecks/2026-12-02-skin-source-hashes.md
 - Docs/References/Characters/skin-town-19-render.png
-- Docs/QualityChecks/SkinAnimationChecks.cs.txt: 독립 복사본 Assets/Editor/SkinAnimationChecks.cs로 복사하고 Unity를 -batchmode -executeMethod SkinAnimationChecks.Run으로 실행한다. -quit은 전달하지 않는다. 실제 로그인 후 테스트 장비 모델의 서버 쓰기를 차단한다. 원본과 동시에 로그인 플레이하지 않는다.
+- Docs/QualityChecks/SkinAnimationChecks.cs.md의 코드 블록을 독립 복사본 Assets/Editor/SkinAnimationChecks.cs로 저장하고 Unity를 -batchmode -executeMethod SkinAnimationChecks.Run으로 실행한다. -quit은 전달하지 않는다. 실제 로그인 후 테스트 장비 모델의 서버 쓰기를 차단한다. 원본과 동시에 로그인 플레이하지 않는다.
 - 자산 재생성: SkinAnimationBuilder.Build. 참조 검사: ProjectQualityChecks.Validate.
 
 ## 남은 범위

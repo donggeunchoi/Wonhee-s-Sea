@@ -15,6 +15,6 @@ Unity 2022.3.62f2 독립 복사본의 전용 서버 계정에서 실제 PlayerIn
 - SettlementKill / VerifySettlement: 체크포인트 존재와 서버 응답 대기 상태를 확인하고 전용 테스트 프로세스를 실제 강제 종료한다. 새 프로세스에서 어획/진행/보상 복원, 중복 지급 방지, 서버 확인 후 파일 정리를 검사한다.
 - 컴파일, NullReferenceException/MissingReferenceException 및 최신 대상 씬 참조 검사를 수행한다.
 
-최종 SettlementLocked / SettlementKill / VerifySettlement 및 씬 참조 검사 통과. 세 플레이 실행의 C# 컴파일 오류/NullReferenceException/MissingReferenceException 각각 0건. 로그인·마을·던전 1,732개 컴포넌트의 Missing 스크립트/깨진 참조 0건. instance ID 0 미할당 필드의 의미상 필수 여부 전수 검사를 뜻하지 않는다. 증거: QualityChecks/2026-12-02-dungeon-settlement.txt. git diff --check 통과.
+최종 SettlementLocked / SettlementKill / VerifySettlement 및 씬 참조 검사 통과. 세 플레이 실행의 C# 컴파일 오류/NullReferenceException/MissingReferenceException 각각 0건. 로그인·마을·던전 1,732개 컴포넌트의 Missing 스크립트/깨진 참조 0건. instance ID 0 미할당 필드의 의미상 필수 여부 전수 검사를 뜻하지 않는다. 증거: QualityChecks/2026-12-02-dungeon-settlement.md. git diff --check 통과.
 
 판정: 이번 로컬 기록 실패 시 던전 전환 차단·재시도·정산 중복 방지 결함 수정의 PC 필수 검증은 완료했다. 관련 파일만 기능별 커밋한다. 실제 네트워크 단절과 사용자가 추후 진행하기로 한 Android 검증은 미실행이며 전체 HW-003·004의 모든 장애 조건을 완료한 것으로 보고하지 않는다.

@@ -55,9 +55,9 @@
 
 ## 실행 기록과 변경 위치
 
-- [최종 테스트 기록](QualityChecks/2026-12-02-skin-animation.txt)
-- [참조 검사](QualityChecks/2026-12-02-skin-references.txt)
-- [검증 소스 SHA256](QualityChecks/2026-12-02-skin-source-hashes.txt)
+- [최종 테스트 기록](QualityChecks/2026-12-02-skin-animation.md)
+- [참조 검사](QualityChecks/2026-12-02-skin-references.md)
+- [검증 소스 SHA256](QualityChecks/2026-12-02-skin-source-hashes.md)
 - [전체 작업 기록](WorkLogs/2026-12-02-skin-animation-integration.md)
 - [기능 명세](SkinAnimations.md), [저장 계약](SkinDataContract.md)
 - [19종 렌더링](References/Characters/skin-town-19-render.png)

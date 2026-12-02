@@ -1,8 +1,10 @@
 # 직원 운반 검증 재실행
 
-2026-12-02 Unity 2022.3.62f2에서 실행했다. 실제 결과는 2026-12-02-employee-results.txt에 보존한다.
+2026-12-03 보관용 검증 텍스트 66개를 같은 위치의 Markdown으로 이관했다. 각 문서는 원본 경로와 SHA256, 전체 내용을 담는다. 재실행용 C#과 PowerShell은 문서 안의 코드 블록 내용만 꺼내 해당 `.cs` 또는 `.ps1` 파일로 저장한다.
 
-테스트는 원본 프로젝트가 아닌 독립 복사본에서 수행한다. PMEmployeeFixtures.cs.txt를 복사본 Assets/PMEmployeeFixtures.cs로, PMPlayChecks.cs.txt를 Assets/Editor/PMPlayChecks.cs로 복사한다. Editor를 batchmode/nographics로 실행하고 `-executeMethod PMPlayChecks.RunEmployee`를 지정한다. 비동기 플레이가 종료되기 전에 프로세스가 닫히지 않도록 `-quit`은 전달하지 않는다. 종료 코드 0과 QualityResults/employee-play.txt를 확인한다.
+2026-12-02 Unity 2022.3.62f2에서 실행했다. 실제 결과는 2026-12-02-employee-results.md에 보존한다.
+
+테스트는 원본 프로젝트가 아닌 독립 복사본에서 수행한다. PMEmployeeFixtures.cs.md의 코드 블록을 복사본 Assets/PMEmployeeFixtures.cs로, PMPlayChecks.cs.md의 코드 블록을 Assets/Editor/PMPlayChecks.cs로 저장한다. Editor를 batchmode/nographics로 실행하고 `-executeMethod PMPlayChecks.RunEmployee`를 지정한다. 비동기 플레이가 종료되기 전에 프로세스가 닫히지 않도록 `-quit`은 전달하지 않는다. 종료 코드 0과 QualityResults/employee-play.txt를 확인한다.
 
 이 검사는 실제 게스트 로그인을 사용한다. 원본과 동시에 플레이하지 않는다. 기존 계정의 정상 로그인/일반 저장이 발생하지만 직원 구매 및 가상 생산 완료를 수행하지 않는다. Run/RunReconnect는 별도 상점 구매 검증이므로 직원 검사에는 실행하지 않는다.
 
@@ -18,4 +20,4 @@
 
 이 검사는 원본 Editor와 동시에 플레이하지 않는다. 실제 게스트 로그인을 사용하고 언어/음소거 설정은 검사 전 값으로 복원한다. UI 검사 중 생산은 보류한다. 성공은 종료 코드 0과 로그의 PASS로 확인하며 Android 실기기 검증으로 해석하지 않는다.
 
-사용자 요청으로 미커밋 텍스트 로그와 검증 코드 사본은 [로컬 기록 목록](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/index.md)에 보관한다. 기존 커밋의 텍스트 파일은 과거 이력으로 유지한다.
+사용자 요청으로 이관한 미커밋 텍스트 로그와 검증 코드 사본은 [로컬 기록 목록](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/index.md)에 보관한다. 이번에 정리한 저장소의 기존 검증 자료는 같은 위치의 Markdown에서 읽을 수 있다.

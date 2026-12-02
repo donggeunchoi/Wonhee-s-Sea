@@ -14,4 +14,4 @@
 
 HW-002의 PC 저장 중 종료 복구 결함을 완료 처리한다. HW-001 실제 입력/렌더링과 HW-004 Android/실제 네트워크 장애는 별도 범위로 유지한다. 관련 코드·명세·검증 자료만 커밋하며 외부 SDD는 저장소에 포함하지 않는다.
 
-상세: [검증 보고서](../QuestServerValidation.md), [실행 결과](../QualityChecks/2026-12-02-quest-server.txt), [코드 해시](../QualityChecks/2026-12-02-quest-source-hashes.txt).
+상세: [검증 보고서](../QuestServerValidation.md), [실행 결과](../QualityChecks/2026-12-02-quest-server.md), [코드 해시](../QualityChecks/2026-12-02-quest-source-hashes.md).

@@ -20,7 +20,7 @@
 - 실제 BuildingProduction 클래스에서 재료 소비, 부분 진행, 독립 스냅샷, 진행 시간과 재료 복원을 확인했다. 가상 제작 완료를 유저 컬렉션에 기록하지 않았다.
 - 실행 중 NullReferenceException/MissingReferenceException을 포함한 런타임 예외 0건. batchmode/nographics이므로 화면 캡처 및 실기기 검증을 대신하지 않는다.
 
-증거: Docs/QualityChecks/2026-12-02-employee-results.txt, PMEmployeeFixtures.cs.txt, PMPlayChecks.cs.txt. 원본 실행 로그: outputs/pm-quality-project/quality-employee.log.
+증거: Docs/QualityChecks/2026-12-02-employee-results.md, PMEmployeeFixtures.cs.md, PMPlayChecks.cs.md. 원본 실행 로그: outputs/pm-quality-project/quality-employee.log.
 
 ## 남은 검증
 

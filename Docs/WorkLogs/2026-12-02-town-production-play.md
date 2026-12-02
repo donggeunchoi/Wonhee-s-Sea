@@ -24,10 +24,10 @@ HW-001의 생산 관련 미검증 부분과 HW-027의 운반·생산 연결을 �
 
 그래픽 장치가 있는 배치 실행에서 실제 런타임 오브젝트를 별도 씬 카메라로 렌더링했다. completed.png의 제작대 출력 1개와 collected.png의 운반 스택을 직접 확인했다. 이 이미지는 물리 화면 캡처나 Overlay HUD 검증을 대신하지 않는다.
 
-- 결과: QualityChecks/2026-12-02-town-production-play.txt
-- 원본/복사본 대조: QualityChecks/2026-12-02-town-production-sources.txt
-- 검증 코드: QualityChecks/TownProductionPlayCheck.cs.txt, TownSceneReferenceCheck.cs.txt
-- 실행: RunTownProduction.ps1.txt를 출력 폴더의 .ps1로 복사하고 TownPlay / TownVerify 순서로 실행한다. 전용 테스트 계정 자격 정보가 필요하며 Git에 포함하지 않는다.
+- 결과: QualityChecks/2026-12-02-town-production-play.md
+- 원본/복사본 대조: QualityChecks/2026-12-02-town-production-sources.md
+- 검증 코드: QualityChecks/TownProductionPlayCheck.cs.md, TownSceneReferenceCheck.cs.md
+- RunTownProduction.ps1.md의 코드 블록을 출력 폴더의 .ps1로 저장하고 TownPlay / TownVerify 순서로 실행한다. 전용 테스트 계정 자격 정보가 필요하며 Git에 포함하지 않는다.
 - 화면: References/Production/completed.png, collected.png
 
 ## 판정과 남은 항목

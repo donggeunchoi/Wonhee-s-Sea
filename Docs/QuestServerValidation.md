@@ -45,7 +45,7 @@
 
 ## 검증 시점의 코드
 
-`Docs/QualityChecks/2026-12-02-quest-source-hashes.txt`에 원본과 복사본 SHA256을 기록했다. UserManager, DungeonManager, 타운/던전 씬은 비교 시점에 동일했다. BackendManager는 다른 작업에서 EquipInfo 역직렬화의 Newtonsoft 네임스페이스를 명시하는 변경이 추가됐고, 로그인 씬도 별도 변경이 있어 파일 전체 해시는 달랐다. 이번 결과는 고정한 검증 복사본 기준이며 이후 전체 메인 작업 트리를 검증한 것으로 보고하지 않는다.
+`Docs/QualityChecks/2026-12-02-quest-source-hashes.md`에 원본과 복사본 SHA256을 기록했다. UserManager, DungeonManager, 타운/던전 씬은 비교 시점에 동일했다. BackendManager는 다른 작업에서 EquipInfo 역직렬화의 Newtonsoft 네임스페이스를 명시하는 변경이 추가됐고, 로그인 씬도 별도 변경이 있어 파일 전체 해시는 달랐다. 이번 결과는 고정한 검증 복사본 기준이며 이후 전체 메인 작업 트리를 검증한 것으로 보고하지 않는다.
 
 ## 최초 판정의 남은 조건 — 아래 수정 후 결과로 갱신
 
@@ -75,4 +75,4 @@
 
 **이번 결함인 HW-002 PC 저장 요청 중 종료 복구는 검증 완료다.** HW-001의 전체 실제 공격/생산 입력·렌더링과 HW-004의 Android/실제 네트워크 차단 등은 별도 미완료 범위로 유지한다. 파일 기록 전 SaveData가 호출되지 않은 행동, 앱 데이터 삭제 및 다른 기기로의 이전까지 완료한 것으로 보고하지 않는다. 최초 미완료 판정은 이 수정 후 결과로 갱신한다.
 
-최신 증거: Docs/QualityChecks/2026-12-02-pending-save-recovery.txt, 2026-12-02-quest-log-summary.txt, 2026-12-02-quest-source-hashes.txt. 원시 SDK 로그, 계정 ID와 암호화 자격 정보 및 실제 복구 파일은 커밋하지 않는다.
+최신 증거: Docs/QualityChecks/2026-12-02-pending-save-recovery.md, 2026-12-02-quest-log-summary.md, 2026-12-02-quest-source-hashes.md. 원시 SDK 로그, 계정 ID와 암호화 자격 정보 및 실제 복구 파일은 커밋하지 않는다.

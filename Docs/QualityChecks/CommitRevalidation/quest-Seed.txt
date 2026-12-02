@@ -1,6 +1,0 @@
-PASS Dedicated quest account; guest login never called
-PASS Dedicated quest account authentication
-PASS Fresh account begins quest 1
-PASS No runtime exception during quest action and save
-State {"quest":1,"completed":0,"gold":0,"baseline":0.0}
-NOT RUN Manual capture input, real ingredient production, network loss, forced termination, mobile rendering.

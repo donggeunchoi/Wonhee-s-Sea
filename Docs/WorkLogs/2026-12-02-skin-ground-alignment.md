@@ -16,7 +16,7 @@ SkinAnimationBuilder.Build에서 원본 첫 스킨의 대기 프레임을 기준
 - 독립적인 알파 경계 검사로 19종/152프레임을 원본 첫 스킨과 비교했다. 최대 발 높이 차이 0.0078125 로컬 유닛, 새 스킨 기준 1픽셀 이내. 이전 피벗의 값과 보정 후 값을 프레임별로 기록했다.
 - 실제 로그인 후 기존 장착·해제/네 방향 이동/애니메이션 재생/저장 형식/실제 UI Button 이벤트/실제 PlayerMovement.FixedUpdate 및 화면 캡처 검사 415 PASS. 최종 Error/NullReferenceException/MissingReferenceException 0건.
 - 실제 마을의 옆/앞/뒤 걷기 렌더링을 확인했다. 캐릭터 발과 기존 그림자가 맞닿는다. 확인을 위해 검증 카메라를 확대하고 마을 내 위치만 잠시 이동한 후 복원했다.
-- 최종 로그인/마을 및 손님·던전 제외 프리팹 참조 검사: 컴포넌트3267개, 오류0. 기록: Docs/QualityChecks/2026-12-02-skin-ground-references.txt.
+- 최종 로그인/마을 및 손님·던전 제외 프리팹 참조 검사: 컴포넌트3267개, 오류0. 기록: Docs/QualityChecks/2026-12-02-skin-ground-references.md.
 - 원본에 반영한 생성 도구 SHA256, 19개 PNG 및 줄 끝 공백을 정규화한 19개 meta와 검증 복사본의 일치를 확인했다.
 - 이 검사와 캡처는 스킨 기능 검증 복사본 기준이다. 병행 중인 공통 저장 코드 변경의 전체 검증으로 해석하지 않는다. 테스트 장비 모델의 서버 쓰기를 차단하고 원래 모델/스냅샷/저장 플래그를 복원했다.
 
@@ -32,10 +32,10 @@ SkinAnimationBuilder.Build에서 원본 첫 스킨의 대기 프레임을 기준
 
 ## 증거와 재실행
 
-- Docs/QualityChecks/2026-12-02-skin-ground.txt: 152개 프레임 비교와 최대 오차.
-- Docs/QualityChecks/2026-12-02-skin-ground-play.txt: 415 PASS.
-- Docs/QualityChecks/2026-12-02-skin-ground-source.txt: 반영 자산/소스 일치.
-- Docs/QualityChecks/SkinGroundChecks.cs.txt를 독립 복사본 Assets/Editor/SkinGroundChecks.cs에 복사한다. SkinAnimationChecks.cs.txt도 필요하다.
+- Docs/QualityChecks/2026-12-02-skin-ground.md: 152개 프레임 비교와 최대 오차.
+- Docs/QualityChecks/2026-12-02-skin-ground-play.md: 415 PASS.
+- Docs/QualityChecks/2026-12-02-skin-ground-source.md: 반영 자산/소스 일치.
+- Docs/QualityChecks/SkinGroundChecks.cs.md의 코드 블록을 독립 복사본 Assets/Editor/SkinGroundChecks.cs로 저장한다. SkinAnimationChecks.cs.md의 코드 블록도 같은 방식으로 저장한다.
 - Unity -batchmode -executeMethod SkinGroundChecks.BuildAndRun으로 자산 재생성, 접지 검사, 로그인 경유 검증과 캡처를 수행한다. -quit은 전달하지 않는다.
 
 실제 서버 구매/저장 후 재접속, 물리 포인터/Android 및 던전 스킨은 기존 후속 범위다. 이번 변경은 마을 렌더링의 접지 보정이다.

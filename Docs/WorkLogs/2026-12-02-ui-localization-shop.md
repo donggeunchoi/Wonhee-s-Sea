@@ -55,7 +55,7 @@
 - 최신 행동/추가 입력/렌더링 로그에서 NullReferenceException, MissingReferenceException, C# 오류, 글리프 누락 경고 0건.
 - 실제 Unity UI의 별도 카메라 렌더링 12장(설정/상점/아이템 정보 × 4언어)을 저장하고 대표 화면을 직접 검토했다. PC의 실제 화면이나 Android 실기기 캡처를 대신하지 않는다.
 
-최신 미커밋 텍스트 자료는 사용자 요청으로 로컬 Markdown에 이관했다: [검증 코드](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/ui-language-checks-code.md), [언어·입력 결과](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/ui-language-behavior.md), [행동 포인터 결과](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/ui-action-pointers.md). 기존 렌더링 기록은 Docs/QualityChecks/2026-12-02-ui-language-render.txt다. 실행 로그: quality-native-ui-2.log, quality-ui-action-pointers.log, quality-iteminfo-render.log, quality-ui-final-build.log.
+최신 미커밋 텍스트 자료는 사용자 요청으로 로컬 Markdown에 이관했다: [검증 코드](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/ui-language-checks-code.md), [언어·입력 결과](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/ui-language-behavior.md), [행동 포인터 결과](E:/wonheeseaMD/06-verification/local-text-records/2026-12-02/ui-action-pointers.md). 기존 렌더링 기록은 Docs/QualityChecks/2026-12-02-ui-language-render.md다. 실행 로그: quality-native-ui-2.log, quality-ui-action-pointers.log, quality-iteminfo-render.log, quality-ui-final-build.log.
 
 현재 UI 최종 입력 검증 목표는 완료했다. 모바일 실기기와 장시간/네트워크 장애, 실제 생산·직원 운반 및 음향은 이번 목표의 통과 범위에 포함하지 않는다.
 

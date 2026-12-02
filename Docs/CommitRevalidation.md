@@ -23,8 +23,8 @@
 
 같은 시점에 별도 작업에서 등록한 f7e3d30은 미확인 이전 요청의 history를 보존한다. 해당 커밋 파일만 독립 프로젝트에 반영한 뒤 기존 경계와 추가 재시도 조건 19개가 통과했다. 이 재검증 작업에서 게임 코드를 새로 수정하지 않았다.
 
-- [수정 전 실패](QualityChecks/CommitRevalidation/pending-before.txt): 기존 13개 고유 단언 통과 후 추가 조건 실패. 초기 드라이버가 기존 결과를 두 번 기록한 중복 행은 두 번의 실행으로 계산하지 않는다.
-- [수정 후 통과](QualityChecks/CommitRevalidation/pending-after.txt): 18개 파일 경계와 추가 재시도 조건 1개 통과.
+- [수정 전 실패](QualityChecks/CommitRevalidation/pending-before.md): 기존 13개 고유 단언 통과 후 추가 조건 실패. 초기 드라이버가 기존 결과를 두 번 기록한 중복 행은 두 번의 실행으로 계산하지 않는다.
+- [수정 후 통과](QualityChecks/CommitRevalidation/pending-after.md): 18개 파일 경계와 추가 재시도 조건 1개 통과.
 - 충돌/손상/계정 불일치의 예상 Error 로그 3개는 거부 동작 검증이다. 일반 플레이의 예외와 구분한다.
 - 전용 계정에서 Seed → KillLatest → VerifyLatest를 새 Unity 프로세스로 실행했다. KillLatest는 종료 직전 저널 존재와 IsSaving을 확인하고 해당 검증 프로세스만 실제 강제 종료했다. 종료 코드 -1은 계획된 종료 표식과 함께 확인했다. VerifyLatest는 종료 코드 0, 마지막 제출 상태 복원/보상 중복 없음/저널 정리 통과다.
 
@@ -40,11 +40,11 @@
 
 독립 작업 폴더는 `outputs/commit-revalidation/project`다. 실제 테스트 계정 자격 정보는 outputs의 로컬 암호화 파일에만 두며 Git 자료나 원시 SDK 로그에 포함하지 않는다. 게스트 로그인 호출은 테스트 전용 RevalidationAuth.Login으로 교체했다. 인증 후에는 기존 LoginGetUserInfo/데이터/차트/씬 전환을 사용하며 배포 소스는 변경하지 않는다.
 
-재실행 도구는 [RunRevalidation.ps1.txt](QualityChecks/CommitRevalidation/RunRevalidation.ps1.txt), [인증 도구](QualityChecks/CommitRevalidation/RevalidationAuth.cs.txt), [추가 저장 검사](QualityChecks/CommitRevalidation/PendingRevalidation.cs.txt)다. 기존 BgmPlayChecks/SkinAnimationChecks/PMShopTabsChecks는 각각 별도 복사본 Assets/Editor에 배치하고 게스트 호출만 전용 인증으로 치환한다. PMShopTabsChecks의 실제 클래스명은 PMUILanguageChecks다. PendingSaveEdgeChecks는 f7e3d30의 도구를 사용한다. 파일 경계 결과를 실패 전에도 보존하도록 check 성공 시 파일에 기록했다. QuestServerPlayCheck는 2a38072의 도구에서 허용 테스트 계정 접두사 qaq를 qaprev로 바꿨다. 최초 계정은 다른 플레이 검사에서 생성한 뒤 Quest Seed를 실행했다. SkinGroundChecks는 Run으로 기존 자산만 검사했으며 BuildAndRun으로 재생성하지 않았다.
+재실행 도구는 [RunRevalidation.ps1.md](QualityChecks/CommitRevalidation/RunRevalidation.ps1.md), [인증 도구](QualityChecks/CommitRevalidation/RevalidationAuth.cs.md), [추가 저장 검사](QualityChecks/CommitRevalidation/PendingRevalidation.cs.md)다. 각 문서의 코드 블록을 해당 .ps1 또는 .cs 파일로 저장한다. 기존 BgmPlayChecks/SkinAnimationChecks/PMShopTabsChecks도 코드 블록을 꺼내 각각 별도 복사본 Assets/Editor에 배치하고 게스트 호출만 전용 인증으로 치환한다. PMShopTabsChecks의 실제 클래스명은 PMUILanguageChecks다. PendingSaveEdgeChecks는 f7e3d30의 도구를 사용한다. 파일 경계 결과를 실패 전에도 보존하도록 check 성공 시 파일에 기록했다. QuestServerPlayCheck는 2a38072의 도구에서 허용 테스트 계정 접두사 qaq를 qaprev로 바꿨다. 최초 계정은 다른 플레이 검사에서 생성한 뒤 Quest Seed를 실행했다. SkinGroundChecks는 Run으로 기존 자산만 검사했으며 BuildAndRun으로 재생성하지 않았다.
 
-배포 소스 동일성은 [Git blob 비교](QualityChecks/CommitRevalidation/commit-source-match.txt), 실행 소스 해시는 [SHA256](QualityChecks/CommitRevalidation/source-sha256.txt)에 기록했다. SkinAnimationBuilder의 과거 해시와 최초 archive 파일의 바이트 차이는 LF/CRLF 정규화 후 일치했으며 기능 차이로 판정하지 않았다.
+배포 소스 동일성은 [Git blob 비교](QualityChecks/CommitRevalidation/commit-source-match.md), 실행 소스 해시는 [SHA256](QualityChecks/CommitRevalidation/source-sha256.md)에 기록했다. SkinAnimationBuilder의 과거 해시와 최초 archive 파일의 바이트 차이는 LF/CRLF 정규화 후 일치했으며 기능 차이로 판정하지 않았다.
 
-기능별 증거는 [생산](QualityChecks/CommitRevalidation/production.txt), [이전 저장 메서드](QualityChecks/CommitRevalidation/backend-baseline.txt), [상점](QualityChecks/CommitRevalidation/ui-language-play.txt), [스킨](QualityChecks/CommitRevalidation/skin-animation.txt), [접지](QualityChecks/CommitRevalidation/skin-ground.txt), [배경음](QualityChecks/CommitRevalidation/bgm-play.txt), [참조](QualityChecks/CommitRevalidation/references.txt), [빌드](QualityChecks/CommitRevalidation/build.txt), [실행 로그 오류 집계](QualityChecks/CommitRevalidation/log-summary.txt)에 보존한다. 실제 프로세스 종료 근거는 [종료 전](QualityChecks/CommitRevalidation/quest-KillLatest.txt)과 [재접속](QualityChecks/CommitRevalidation/quest-VerifyLatest.txt)이다.
+기능별 증거는 [생산](QualityChecks/CommitRevalidation/production.md), [이전 저장 메서드](QualityChecks/CommitRevalidation/backend-baseline.md), [상점](QualityChecks/CommitRevalidation/ui-language-play.md), [스킨](QualityChecks/CommitRevalidation/skin-animation.md), [접지](QualityChecks/CommitRevalidation/skin-ground.md), [배경음](QualityChecks/CommitRevalidation/bgm-play.md), [참조](QualityChecks/CommitRevalidation/references.md), [빌드](QualityChecks/CommitRevalidation/build.md), [실행 로그 오류 집계](QualityChecks/CommitRevalidation/log-summary.md)에 보존한다. 실제 프로세스 종료 근거는 [종료 전](QualityChecks/CommitRevalidation/quest-KillLatest.md)과 [재접속](QualityChecks/CommitRevalidation/quest-VerifyLatest.md)이다.
 
 ## 남은 범위
 

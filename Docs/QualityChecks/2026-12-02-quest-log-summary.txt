@@ -1,6 +1,0 @@
-Latest retained fix-validation logs; expected edge-rejection errors are intentional. One transient SDK DNS initialization failure was retried successfully.
-NullReferenceException=0
-MissingReferenceException=0
-CSharpCompilerErrorOccurrences=0
-EdgesFinal expected recovery-rejection error logs=3
-Scene components=1732; missing reference errors=0

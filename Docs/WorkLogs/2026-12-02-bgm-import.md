@@ -19,6 +19,6 @@ LoginBackground.png와 Docs/References/UI/shop-korean.png를 직접 확인했다
 
 기존 07 Sound 폴더를 사용한다. 게임 C#과 씬에는 변경을 추가하지 않았다. 현재 AudioSource/BGM 재생 구현은 없으며 설정 창에는 Mixer 볼륨 제어만 있다. 자동 재생, 씬별 전환 및 설정 Mixer 연결은 별도 후속 작업이다. 무봉제 반복 가공을 하지 않았으며 청취와 실제 게임 재생은 미수행이다.
 
-독립 프로젝트 복사본에서 BgmImportCheck를 실행하여 AudioClip 임포트와 Streaming/Vorbis 품질 0.8, 샘플레이트 유지, 스테레오 유지, 백그라운드 로드 설정을 확인한다. 실제 결과는 Docs/QualityChecks/2026-12-02-bgm-import.txt를 기준으로 한다. 최초 검사 스크립트의 구형 preloadAudioData API 컴파일 오류는 SampleSettings 속성으로 수정했다. 게임 기능 변경이나 데이터 계약 변경은 없다. 관련 작업은 HW-036 음향 설정의 선행 음원 준비이며 설정 기능 전체 완료로 보지 않는다.
+독립 프로젝트 복사본에서 BgmImportCheck를 실행하여 AudioClip 임포트와 Streaming/Vorbis 품질 0.8, 샘플레이트 유지, 스테레오 유지, 백그라운드 로드 설정을 확인한다. 실제 결과는 Docs/QualityChecks/2026-12-02-bgm-import.md를 기준으로 한다. 최초 검사 스크립트의 구형 preloadAudioData API 컴파일 오류는 SampleSettings 속성으로 수정했다. 게임 기능 변경이나 데이터 계약 변경은 없다. 관련 작업은 HW-036 음향 설정의 선행 음원 준비이며 설정 기능 전체 완료로 보지 않는다.
 
 Powered by VARCO Sound

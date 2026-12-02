@@ -1,6 +1,0 @@
-Skin compileErrors=0 NullOrMissingReferenceExceptions=0
-Shop compileErrors=0 NullOrMissingReferenceExceptions=0
-Bgm compileErrors=0 NullOrMissingReferenceExceptions=0
-Ground compileErrors=0 NullOrMissingReferenceExceptions=0
-Build compileErrors=0 NullOrMissingReferenceExceptions=0
-Quest-VerifyLatest compileErrors=0 NullOrMissingReferenceExceptions=0

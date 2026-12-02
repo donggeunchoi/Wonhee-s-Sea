@@ -8,10 +8,10 @@ BackendManager.PendingSave.cs에 선택 필드 history를 추가해 미확인 �
 
 ## 검증
 
-- 수정 전 실제 Unity의 기존 복구 메서드와 디스크 파일을 사용한 실패 재현: 2026-12-02-pending-save-retry-before.txt. 서버 쓰기를 차단한 모델 검사이며 실제 패킷 유실을 뜻하지 않는다.
-- 수정 후 같은 시나리오 및 재복구, 중복 가산 방지, 동일 상태 5회 재시도 이력 중복 방지 통과: 2026-12-02-pending-save-retry-after.txt.
+- 수정 전 실제 Unity의 기존 복구 메서드와 디스크 파일을 사용한 실패 재현: 2026-12-02-pending-save-retry-before.md. 서버 쓰기를 차단한 모델 검사이며 실제 패킷 유실을 뜻하지 않는다.
+- 수정 후 같은 시나리오 및 재복구, 중복 가산 방지, 동일 상태 5회 재시도 이력 중복 방지 통과: 2026-12-02-pending-save-retry-after.md.
 - 기존 계정 격리, 충돌/손상 거부, 이전 응답의 최신 파일 삭제 방지 검사도 통과했다. 의도한 거부 로그 3건은 실행 예외와 구분한다.
-- 수정 후 KillLatest / VerifyLatest 실제 프로세스 강제 종료와 새 프로세스 재접속 통과. 마지막 제출 변경 복원, 보상 재지급 없음, 서버 확인 후 파일 삭제 확인. 두 실행의 C# 컴파일 오류/NullReferenceException/MissingReferenceException 각각 0건. 근거: 2026-12-02-pending-save-retry-runtime.txt.
+- 수정 후 KillLatest / VerifyLatest 실제 프로세스 강제 종료와 새 프로세스 재접속 통과. 마지막 제출 변경 복원, 보상 재지급 없음, 서버 확인 후 파일 삭제 확인. 두 실행의 C# 컴파일 오류/NullReferenceException/MissingReferenceException 각각 0건. 근거: 2026-12-02-pending-save-retry-runtime.md.
 - 최신 복사본의 로그인·마을·던전 씬 컴포넌트 1,732개 참조 검사 통과, Missing 스크립트/깨진 직렬화 참조 0건. instance ID 0 필드의 의미상 필수 여부 전수 검사를 뜻하지 않는다.
 - ADB devices 조회 결과 연결 기기 없음. 사용자가 기기 검증을 추후 진행하도록 답했다. Android 원자적 파일 교체와 실제 기기 네트워크 단절은 미실행/후속이다. HW-004 전체 완료를 선언하지 않는다.
 
