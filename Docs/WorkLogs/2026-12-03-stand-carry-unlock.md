@@ -29,3 +29,9 @@ PC 기능·재접속·참조 검증을 완료했으며 상세 결과는 아래�
 최종 PC 필수 범위 완료: 기능72 + 재접속10 = 82 PASS. 로그인/마을 및 손님·던전 제외 관련 프리팹3268 컴포넌트 Missing 오류0. 기능·재접속 C# 오류 및 NullReferenceException/MissingReferenceException 각각0. 4언어 렌더 직접 검토 완료. 기존 손님 Inventory.itemAssetManager 경고7건 잔존. 물리 키보드/마우스 이동·전체 HUD 화면·Android는 후속이며 PC 통제 입력 검증과 구분한다.
 
 검증 원본/복사본의 수정 C#7개 및 이미지/meta2개 SHA256 일치. 상세 근거: E:/wonheeseaMD/06-verification/stand-carry-unlock-validation.md 및 local-text-records/2026-12-03/stand-*.md. 원격 push 없음.
+
+## 전체 HUD에서 창고 슬롯 입력 복구
+
+마을에서 방향키로 창고 앞까지 걸었을 때 숭어와 쌀 슬롯이 상단 HUD와 겹쳤다. 두 슬롯의 클릭 위치에서 EventSystem의 첫 적중 대상은 투명한 `TopBackPanel`이었다. 슬롯은 그 뒤에 있어 화면에 보여도 재고가 줄지 않았다.
+
+`TownScene_Stage1`에서 배경 전용 Image인 `TopBackPanel`과 `InfoPanel`의 Raycast Target을 껐다. 설정 버튼은 그대로 클릭해 열고 닫을 수 있다. 같은 창고 위치에서 숭어와 쌀을 받아 밥솥, 도마, 조합대, 진열 매대까지 방향키로 이동했다. 매대 네 곳에 총 4,100골드를 지불했고 마지막에 운반 인벤토리가 비면서 진열 재고가 1개가 됐다. 입력 환경과 단계별 실측값은 [PC 검증 기록](../QualityChecks/2026-12-03-stand-carry-unlock.md)에 남겼다.
