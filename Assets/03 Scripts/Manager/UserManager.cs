@@ -678,12 +678,13 @@ public class UserManager : Singleton<UserManager>
     internal bool TryUnlockStand(StandData stand, List<StandRecipeInputData> inputs, bool useSecondInput)
     {
         var backend = BackendManager.Ins;
-        if (backend == null || stand == null || IsStandUnlocked(stand.standId) ||
-            !MeetsStandRequirements(inputs, useSecondInput) || !ConsumeGood(EGoodType.Gold, stand.cost))
+        if( backend == null || stand == null || stand.standId <= 0 || stand.cost < 0 || IsStandUnlocked( stand.standId ) || userInfo == null || userInfo.gold < stand.cost )
             return false;
 
         buildingInfo.UnlockedStands ??= new Dictionary<string, int>();
         buildingInfo.UnlockedStands[PBuildingInfo.GetKey(stand.standId)] = 1;
+        // 이벤트에서 같은 매대를 다시 구매하지 못하도록 상태와 비용을 먼저 반영한다.
+        userInfo.gold -= stand.cost;
         RecordCollection( ECollectionType.UnlockStand, 1, stand.standId );
         RecordCollection( ECollectionType.UnlockStand, 1 );
         AdvanceMainQuest();

@@ -65,6 +65,12 @@ public class PlayerInteractStand : MonoBehaviour
             return;
         }
 
+        if( activeContainer != null && target != activeContainer )
+        {
+            activeContainer.SetVisualActive( false );
+            activeContainer = null;
+        }
+
         if (target != lastTarget)
         {
             lastTarget = target;
@@ -126,69 +132,96 @@ public class PlayerInteractStand : MonoBehaviour
         }
     }
 
+    public bool IsInInteractionRange( Collider2D targetCollider )
+    {
+        if( targetCollider == null || targetCollider.enabled == false || targetCollider.gameObject.activeInHierarchy == false )
+            return false;
+
+        Vector2 position = transform.position;
+        return ( targetCollider.ClosestPoint( position ) - position ).sqrMagnitude <= range * range;
+    }
+
+    private bool HasInput( StandManager.IEmployeeTarget target )
+    {
+        foreach( var slot in inventory.Slots )
+        {
+            if( slot.IsEmpty == false && target.GetInputSpace( slot.itemId ) > 0 )
+                return true;
+        }
+        return false;
+    }
+
     private MonoBehaviour FindNearestTargetStand()
     {
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, range);
-        
-        if (hits == null || hits.Length == 0)
+        if( UserManager.Ins == null )
             return null;
 
-        MonoBehaviour bestStorage = null;
-        float bestStorageDist = float.MaxValue;
+        Collider2D[] hits = Physics2D.OverlapCircleAll( transform.position, range );
+        MonoBehaviour bestTarget = null;
+        int bestPriority = int.MaxValue;
+        float bestDistance = float.MaxValue;
+        Vector2 position = transform.position;
 
-        MonoBehaviour bestContentStand = null;
-        float bestContentStandDist = float.MaxValue;
-
-        Vector2 myPos = transform.position;
-
-        for (int i = 0; i < hits.Length; i++)
+        foreach( var hit in hits )
         {
-            if (hits[i] == null)
+            if( hit == null )
                 continue;
 
-            Transform targetTransform = hits[i].transform;
-            float dist = Vector2.Distance(myPos, targetTransform.position);
+            MonoBehaviour target = null;
+            int priority = 2;
+            var storage = hit.GetComponentInParent<StorageStand>();
+            var ctStand = hit.GetComponentInParent<CTStandContent>();
+            var cbStand = hit.GetComponentInParent<CBStandContent>();
+            var container = hit.GetComponentInParent<Container>();
 
-            StorageStand storage = hits[i].GetComponentInParent<StorageStand>();
-            if (storage != null && dist < bestStorageDist)
+            if( storage != null && storage.isActiveAndEnabled && UserManager.Ins.IsStandUnlocked( storage.StandId ) && HasInput( storage ) )
             {
-                bestStorage = storage;
-                bestStorageDist = dist;
-                continue;
+                target = storage;
+                priority = 0;
+            }
+            else if( ctStand != null && ctStand.isActiveAndEnabled && UserManager.Ins.IsStandUnlocked( ctStand.StandId ) )
+            {
+                if( HasInput( ctStand ) )
+                {
+                    target = ctStand;
+                    priority = 0;
+                }
+                else if( ctStand.CanPickupOutput( inventory ) )
+                {
+                    target = ctStand;
+                    priority = 1;
+                }
+            }
+            else if( cbStand != null && cbStand.isActiveAndEnabled && UserManager.Ins.IsStandUnlocked( cbStand.StandId ) )
+            {
+                if( HasInput( cbStand ) )
+                {
+                    target = cbStand;
+                    priority = 0;
+                }
+                else if( cbStand.CanPickupOutput( inventory ) )
+                {
+                    target = cbStand;
+                    priority = 1;
+                }
+            }
+            else if( container != null && container.isActiveAndEnabled )
+            {
+                target = container;
             }
 
-            CTStandContent ctStand = hits[i].GetComponentInParent<CTStandContent>();
-            if (ctStand != null && UserManager.Ins.IsStandUnlocked(ctStand.StandID) && dist < bestContentStandDist)
-            {
-                bestContentStand = ctStand;
-                bestContentStandDist = dist;
+            if( target == null )
                 continue;
-            }
 
-            CBStandContent cbStand = hits[i].GetComponentInParent<CBStandContent>();
-            if (cbStand != null && UserManager.Ins.IsStandUnlocked(cbStand.StandID) && dist < bestContentStandDist)
+            float distance = ( hit.ClosestPoint( position ) - position ).sqrMagnitude;
+            if( priority < bestPriority || priority == bestPriority && distance < bestDistance )
             {
-                bestContentStand = cbStand;
-                bestContentStandDist = dist;
-                continue;
-            }
-
-            Container container = hits[i].GetComponentInParent<Container>();
-            if (container != null && dist < bestContentStandDist)
-            {
-                bestContentStand = container;
-                bestContentStandDist = dist;
-                continue;
+                bestTarget = target;
+                bestPriority = priority;
+                bestDistance = distance;
             }
         }
 
-        // 우선순위 유지: Storage -> CT/CB -> RecipeStand
-        if (bestStorage != null)
-            return bestStorage;
-
-        if (bestContentStand != null)
-            return bestContentStand;
-
-        return null;
+        return bestTarget;
     }
 }
