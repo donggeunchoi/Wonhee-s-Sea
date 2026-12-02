@@ -206,7 +206,7 @@ public class PopupBoxItemInfo : MonoBehaviour
 
     public void OnClickEquip()
     {
-        OnEquip?.Invoke(true);
+        OnEquip?.Invoke( itemData == null || itemData.isEquipped == false );
     }
 
     public void OnClickUpgrade()

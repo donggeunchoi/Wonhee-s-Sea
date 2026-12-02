@@ -537,7 +537,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
             case EGameData.EquipInfo:
             {
-                var data = JsonConvert.DeserializeObject<PEquipInfo>(json);
+                var data = Newtonsoft.Json.JsonConvert.DeserializeObject<PEquipInfo>( json );
                 UserManager.Ins.equipInfo = data ?? new PEquipInfo();
                 equipInfo = CloneUtil.DeepClone( UserManager.Ins.equipInfo );
             }

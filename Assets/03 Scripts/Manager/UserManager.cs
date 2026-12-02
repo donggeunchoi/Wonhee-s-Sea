@@ -938,6 +938,24 @@ public class UserManager : Singleton<UserManager>
         return true;
     }
 
+    public Subject<Unit> OnSkinEquipChanged { get; } = new Subject<Unit>();
+
+    public bool TryEquipSkin( int itemID )
+    {
+        if( equipInfo == null || equipInfo.EquipSKin == itemID )
+            return false;
+
+        if( itemID != 0 && ( equipInfo.SkinEquipData == null || equipInfo.SkinEquipData.Contains( itemID ) == false ) )
+            return false;
+
+        if( itemID != 0 && itemID != 80001 && Resources.Load<RuntimeAnimatorController>( string.Format( "SkinAnimations/SK_{0}_Town", itemID ) ) == null )
+            return false;
+
+        equipInfo.EquipSKin = itemID;
+        OnSkinEquipChanged.OnNext( Unit.Default );
+        return true;
+    }
+
     public bool CanUpgradeWeapon( int itemID, int cost )
     {
         return cost >= 0 && userInfo != null && userInfo.enchant >= cost && equipInfo != null && equipInfo.TryGetWeaponLevel( itemID, out int level ) && level < int.MaxValue;
