@@ -10,8 +10,6 @@ public class DungeonPlayerAnimation : PlayerMovementAnimation
 
     private const float MaxTurnSpeed = 360f;
     private const float MovementFlipDeadZone = 10f;
-    private const float PivotYRight = 0f;
-    private const float PivotYLeft = -0.6f;
 
     public Vector2 FacingDirection { get; private set; } = Vector2.right;
     public bool IsFlipY { get; private set; }
@@ -82,8 +80,5 @@ public class DungeonPlayerAnimation : PlayerMovementAnimation
 
         IsFlipY = flip;
         _sr.flipY = flip;
-        Vector3 position = _pivot.localPosition;
-        position.y = IsFlipY ? PivotYLeft : PivotYRight;
-        _pivot.localPosition = position;
     }
 }

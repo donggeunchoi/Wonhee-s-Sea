@@ -22,6 +22,12 @@ public class FishController : MonoBehaviour
     private IDamageable _targetDamageable;
 
     private Vector3 _fleeDirection;
+    private DepthCalculator _depthCalculator;
+
+    public void SetSurfaceBoundary(DepthCalculator depthCalculator)
+    {
+        _depthCalculator = depthCalculator;
+    }
 
     public void Init(FishRoot owner)
     {
@@ -110,10 +116,12 @@ public class FishController : MonoBehaviour
             return;
         }
 
-        _targetTr = attackerTr;
-        _targetDamageable = null;
+        StartFlee(attackerTr);
+    }
 
-        _fleeDirection = (transform.position - attackerTr.position).normalized;
+    private void StartFlee(Transform threat)
+    {
+        _fleeDirection = (transform.position - threat.position).normalized;
 
         if (_fleeDirection.sqrMagnitude <= 0.001f)
             _fleeDirection = Vector3.right * _direction;
@@ -143,7 +151,16 @@ public class FishController : MonoBehaviour
 
         if (!_owner.Data.isAttack)
         {
-            Patrol();
+            if (_targetTr != null)
+            {
+                StartFlee(_targetTr);
+                UpdateFlee();
+            }
+            else
+            {
+                Patrol();
+            }
+
             return;
         }
 
@@ -202,11 +219,19 @@ public class FishController : MonoBehaviour
     {
         _fleeTimer -= Time.deltaTime;
 
-        transform.position += _fleeDirection * (_owner.Data.moveSpeed * _fleeSpeedMultiplier / 3f) * Time.deltaTime;
-        UpdateFacing(_fleeDirection);
+        Vector3 direction = _fleeDirection;
+        if (_depthCalculator != null && transform.position.y >= _depthCalculator.SurfaceY && direction.y > 0f)
+            direction = Vector3.right * (Mathf.Approximately(direction.x, 0f) ? _direction : Mathf.Sign(direction.x));
+
+        Move(direction * (_owner.Data.moveSpeed * _fleeSpeedMultiplier / 3f) * Time.deltaTime);
+        UpdateFacing(direction);
 
         if (_fleeTimer <= 0f)
         {
+            _startPosition = transform.position;
+            if (!Mathf.Approximately(_fleeDirection.x, 0f))
+                _direction = _fleeDirection.x > 0f ? 1 : -1;
+
             _state = FishState.Patrol;
         }
     }
@@ -239,8 +264,17 @@ public class FishController : MonoBehaviour
         }
 
         Vector3 dir = (_targetTr.position - transform.position).normalized;
-        transform.position += dir * (_owner.Data.moveSpeed * 1.5f / 5f) * Time.deltaTime; // 데이터 값이 너무 높아서 추후 수정
+        Move(dir * (_owner.Data.moveSpeed * 1.5f / 5f) * Time.deltaTime); // 데이터 값이 너무 높아서 추후 수정
         UpdateFacing(dir);
+    }
+
+    private void Move(Vector3 displacement)
+    {
+        Vector3 position = transform.position + displacement;
+        if (_depthCalculator != null)
+            position.y = Mathf.Min(position.y, _depthCalculator.SurfaceY);
+
+        transform.position = position;
     }
 
     private void Attack()

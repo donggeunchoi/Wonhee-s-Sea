@@ -8,7 +8,7 @@ public class DungeonHUD : MonoBehaviour
     [SerializeField] private RectTransform _safeArea;
 
     [Header("Oxygen")]
-    //[SerializeField] private PlayerOxygen _oxygen;
+    [SerializeField] private PlayerOxygen _oxygen;
     [SerializeField] private TMP_Text _oxygenText;
     [SerializeField] private RectTransform _oxygenFill;
 
@@ -56,14 +56,7 @@ public class DungeonHUD : MonoBehaviour
     {
         UpdateSafeArea();
 
-        float oxygen = UserManager.Ins.dungeonInfo.Oxygen;
-        float maxOxygen = UserManager.Ins.dungeonInfo.Oxygen;
-        float ratio = maxOxygen > 0f ? Mathf.Clamp01(oxygen / maxOxygen) : 0f;
-        _oxygenText.SetText("{0:0}/{1:0}", Mathf.CeilToInt(oxygen), maxOxygen);
-        _oxygenText.color = ratio <= 0.2f
-            ? new Color32(255, 140, 125, 255)
-            : new Color32(255, 239, 203, 255);
-        _oxygenFill.anchorMax = new Vector2(ratio, 1f);
+        UpdateOxygen();
 
         float hp = _stats.CurrentHp;
         float maxHp = _stats.MaxHp;
@@ -74,6 +67,29 @@ public class DungeonHUD : MonoBehaviour
             float healthRatio = maxHp > 0f ? Mathf.Clamp01(hp / maxHp) : 0f;
             _vitalsHealthRing.fillAmount = healthRatio;
         }
+
+        _depthText.SetText("{0:0} m", Mathf.FloorToInt(_depth.CurrentDepth));
+        _catchText.SetText("{0:0.0}/{1:0.0} kg", _inventory.CurrentWeight, _inventory.MaxWeight);
+    }
+
+    private void UpdateOxygen()
+    {
+        if (_oxygen == null) return;
+
+        float oxygen = _oxygen.CurrentOxygen;
+        float maxOxygen = _oxygen.MaxOxygen;
+        float ratio = maxOxygen > 0f ? Mathf.Clamp01(oxygen / maxOxygen) : 0f;
+
+        if (_oxygenText != null)
+        {
+            _oxygenText.SetText("{0:0}/{1:0}", Mathf.CeilToInt(oxygen), maxOxygen);
+            _oxygenText.color = ratio <= 0.2f
+                ? new Color32(255, 140, 125, 255)
+                : new Color32(255, 239, 203, 255);
+        }
+
+        if (_oxygenFill != null)
+            _oxygenFill.anchorMax = new Vector2(ratio, 1f);
 
         if (_vitalsOxygenWater != null && _vitalsOxygenWater.parent is RectTransform tank)
         {
@@ -86,9 +102,6 @@ public class DungeonHUD : MonoBehaviour
 
         if (_vitalsOxygenText != null)
             _vitalsOxygenText.SetText("{0:0}/{1:0}", Mathf.CeilToInt(oxygen), maxOxygen);
-
-        _depthText.SetText("{0:0} m", Mathf.FloorToInt(_depth.CurrentDepth));
-        _catchText.SetText("{0:0.0}/{1:0.0} kg", _inventory.CurrentWeight, _inventory.MaxWeight);
     }
 
     private void UpdateSafeArea()

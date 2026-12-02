@@ -14,6 +14,9 @@ public class FishSpawner : MonoBehaviour
     [SerializeField] private Vector2 _depthBounds = new Vector2(0f, 100f);
     [SerializeField, Min(1)] private int _activationsPerFrame = 2;
 
+    [Header("스폰 테스트")]
+    [SerializeField] private bool _ignoreSpawnLimit;
+
     private const float ActivationMargin = 5f;
     private const float DeactivationMargin = 9f;
     private const float SafeDistance = 4f;
@@ -43,6 +46,9 @@ public class FishSpawner : MonoBehaviour
 
     private void Start()
     {
+        if (_player != null && _depthCalculator != null && _player.TryGetComponent(out PlayerMovement movement))
+            movement.SetSurfaceBoundary(_depthCalculator);
+
         if (_player == null || _depthCalculator == null || JsonManager.Ins == null)
         {
             Debug.LogError("FishSpawner: missing player, depth calculator, or fish data.", this);
@@ -63,8 +69,14 @@ public class FishSpawner : MonoBehaviour
             if (data == null || !registeredIds.Add(prefab.FishId))
                 continue;
 
-            float minDepth = Mathf.Max(0f, Mathf.Max(_depthBounds.x, data.minDepth));
-            float maxDepth = Mathf.Min(_depthBounds.y, data.maxDepth);
+            float minDepth = Mathf.Max(0f, _depthBounds.x);
+            float maxDepth = _depthBounds.y;
+            if (!_ignoreSpawnLimit)
+            {
+                minDepth = Mathf.Max(minDepth, data.minDepth);
+                maxDepth = Mathf.Min(maxDepth, data.maxDepth);
+            }
+
             if (minDepth > maxDepth)
                 continue;
 
@@ -130,6 +142,7 @@ public class FishSpawner : MonoBehaviour
         if (slot.Instance == null)
         {
             slot.Instance = Instantiate(slot.Prefab, slot.Position, Quaternion.identity, transform);
+            slot.Instance.Controller.SetSurfaceBoundary(_depthCalculator);
             slot.Instance.Stats.SetDeathHandler(() => Release(slot));
             return;
         }
