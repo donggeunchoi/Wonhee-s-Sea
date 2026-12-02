@@ -1,0 +1,6 @@
+PASS Dedicated quest account; guest login never called
+PASS Dedicated quest account authentication
+PASS New Unity process restores quest IDs gold and noncumulative baseline
+PASS Repeated completion check grants no duplicate reward
+PASS Server acknowledgment removes durable journal after recovery
+FAIL First timed-out submission remains a valid server state after retry and another queued edit

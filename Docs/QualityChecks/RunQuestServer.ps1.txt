@@ -1,4 +1,4 @@
-param([string]$Method = 'QuestChartReadOnlyCheck.Run', [ValidateSet('Seed','Entry','Return','Unlock','Ingredient','Verify','Boundary','KillBefore','VerifyBefore','KillPending','VerifyPending','KillSaved','VerifySaved','VerifyDurable','Edges','KillQueued','VerifyQueued','KillEquipment','VerifyEquipment','VerifyComplete','EdgesFinal','KillLatest','VerifyLatest')][string]$Mode = 'Seed')
+param([string]$Method = 'QuestChartReadOnlyCheck.Run', [ValidateSet('Seed','Entry','Return','Unlock','Ingredient','Verify','Boundary','KillBefore','VerifyBefore','KillPending','VerifyPending','KillSaved','VerifySaved','VerifyDurable','Edges','KillQueued','VerifyQueued','KillEquipment','VerifyEquipment','VerifyComplete','EdgesFinal','KillLatest','VerifyLatest','RetryEdges')][string]$Mode = 'Seed')
 $ErrorActionPreference = 'Stop'
 $questLock = 'E:/Git/Wonhee-s-Sea/outputs/quest-validation-project/Temp/UnityLockfile'
 if( Test-Path -LiteralPath $questLock )

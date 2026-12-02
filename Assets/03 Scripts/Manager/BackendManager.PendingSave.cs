@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -16,6 +17,7 @@ public partial class BackendManager
         public string account;
         public string[] baseline;
         public string[] previous;
+        public List<string[]> history;
         public string[] target;
     }
 
@@ -62,6 +64,7 @@ public partial class BackendManager
                 account = UserManager.Ins.userGamerID,
                 baseline = GetPendingSaveState( true ),
                 previous = pendingSaveInProgress?.target,
+                history = GetPendingSaveHistory(),
                 target = GetPendingSaveState( false ),
             };
             string path = GetPendingSavePath();
@@ -85,6 +88,29 @@ public partial class BackendManager
             OnSaveFailed( "[Backend] Pending save write failed: " + exception.GetType().Name );
             return false;
         }
+    }
+
+    List<string[]> GetPendingSaveHistory()
+    {
+        if( pendingSaveInProgress == null )
+            return null;
+
+        var history = pendingSaveInProgress.history == null ? new List<string[]>() : new List<string[]>( pendingSaveInProgress.history );
+        string[] previous = pendingSaveInProgress.previous;
+        if( previous == null )
+            return history;
+
+        foreach( var state in history )
+        {
+            bool isSame = true;
+            for( int i = 0; i < previous.Length; i++ )
+                isSame &= IsSamePendingState( state[ i ], previous[ i ] );
+
+            if( isSame )
+                return history;
+        }
+        history.Add( previous );
+        return history;
     }
 
     void ClearPendingSave( string id )
@@ -119,6 +145,15 @@ public partial class BackendManager
             if( pending == null || pending.version != 1 || string.IsNullOrEmpty( pending.id ) || pending.account != UserManager.Ins.userGamerID || pending.baseline?.Length != count || pending.target?.Length != count || ( pending.previous != null && pending.previous.Length != count ) )
                 throw new InvalidDataException( "Pending save format mismatch." );
 
+            if( pending.history != null )
+            {
+                foreach( var state in pending.history )
+                {
+                    if( state == null || state.Length != count )
+                        throw new InvalidDataException( "Pending save history format mismatch." );
+                }
+            }
+
             string[] current = GetPendingSaveState( true );
             bool isAlreadySaved = true;
             for( int i = 0; i < count; i++ )
@@ -126,6 +161,10 @@ public partial class BackendManager
                 bool isTarget = IsSamePendingState( current[ i ], pending.target[ i ] );
                 isAlreadySaved &= isTarget;
                 if( isTarget || IsSamePendingState( current[ i ], pending.baseline[ i ] ) || ( pending.previous != null && IsSamePendingState( current[ i ], pending.previous[ i ] ) ) )
+                    continue;
+
+                bool isSubmitted = pending.history != null && pending.history.Exists( state => IsSamePendingState( current[ i ], state[ i ] ) );
+                if( isSubmitted )
                     continue;
 
                 throw new InvalidDataException( "Server state differs from pending save. Table: " + RequiredGameData[ i ] );
@@ -155,6 +194,7 @@ public partial class BackendManager
             }
 
             saveRequested = true;
+            pendingSaveInProgress = pending;
             Debug.Log( "[Backend] Pending save restored. Retrying absolute snapshot." );
             SaveData();
             return true;

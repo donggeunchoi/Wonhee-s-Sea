@@ -72,6 +72,35 @@ public static class PendingSaveEdgeChecks
             check( ( ( PuserInfo ) Get( backend, "userInfo" ) ).gold == intermediate.gold, "Recovery retains server baseline so a real transaction is still required" );
             Call( backend, "ClearPendingSave", latestID );
             Set( backend, "pendingSaveInProgress", null );
+
+            // Two unanswered submissions can both have reached the server before another queued edit.
+            Set( backend, "userInfo", Copy( baseUser ) );
+            user.userInfo = Copy( baseUser );
+            user.userInfo.gold += 10;
+            object unansweredFirst = Persist( backend );
+            Set( backend, "pendingSaveInProgress", unansweredFirst );
+            user.userInfo.gold += 10;
+            object unansweredRetry = Persist( backend );
+            Set( backend, "pendingSaveInProgress", unansweredRetry );
+            user.userInfo.gold += 10;
+            object afterRetry = Persist( backend );
+            var firstServerState = Copy( baseUser );
+            firstServerState.gold += 10;
+            Set( backend, "userInfo", firstServerState );
+            user.userInfo = Copy( firstServerState );
+            check( ( bool ) Call( backend, "TryRestorePendingSave" ), "First timed-out submission remains a valid server state after retry and another queued edit" );
+            check( user.userInfo.gold == baseUser.gold + 30, "Multiple unanswered submissions recover latest queued total exactly once" );
+            object replay = Persist( backend );
+            check( ( bool ) Call( backend, "TryRestorePendingSave" ), "Another recovery attempt retains older unanswered submissions" );
+            check( user.userInfo.gold == baseUser.gold + 30, "Recovery replay never adds the pending delta twice" );
+            for( int retry = 0; retry < 5; retry++ )
+            {
+                replay = Persist( backend );
+                Set( backend, "pendingSaveInProgress", replay );
+            }
+            check( ( ( List<string[]> ) Get( replay, "history" ) ).Count <= 3, "Unchanged repeated retries do not duplicate persisted history" );
+            Call( backend, "ClearPendingSave", ( string ) Get( replay, "id" ) );
+            Set( backend, "pendingSaveInProgress", null );
             Set( backend, "userInfo", Copy( baseUser ) );
             user.userInfo = Copy( baseUser );
             object acknowledged = Persist( backend );

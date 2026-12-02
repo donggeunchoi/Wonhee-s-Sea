@@ -242,15 +242,15 @@ public static class QuestServerPlayCheck
                     KillTestProcess();
                     return;
                 }
-                if( mode == "VerifyDurable" || mode == "Edges" || mode == "VerifyComplete" || mode == "EdgesFinal" )
+                if( mode == "VerifyDurable" || mode == "Edges" || mode == "VerifyComplete" || mode == "EdgesFinal" || mode == "RetryEdges" )
                 {
                     if( mode == "VerifyComplete" || mode == "EdgesFinal" )
                         Check( State().quest == 8 && State().completed == 7 && State().gold == 507 && State().baseline == 4 && UserManager.Ins.equipInfo.TryGetWeaponLevel( 50000, out int level ) && level == 0, "Latest main-code login preserves recovered fish, queued gold, weapon and quest baseline together" );
-                    else
+                    else if( mode != "RetryEdges" )
                         Check( State().quest == 6 && State().completed == 5 && State().gold == 400 && UserManager.Ins.GetCollectedCount( ECollectionType.Fish, 10000 ) == 10, "Recovered final fish and 100-gold completion reward remain durable on another process login" );
                     string path = ( string ) Call( BackendManager.Ins, "GetPendingSavePath" );
                     Check( File.Exists( path ) == false, "Server acknowledgment removes durable journal after recovery" );
-                    if( mode == "Edges" || mode == "EdgesFinal" )
+                    if( mode == "Edges" || mode == "EdgesFinal" || mode == "RetryEdges" )
                         results.AddRange( PendingSaveEdgeChecks.RunChecks() );
                     Check( exceptions == 0, "Durable recovery and edge tests have no runtime exception" );
                     results.Add( "State " + JsonUtility.ToJson( State() ) );
