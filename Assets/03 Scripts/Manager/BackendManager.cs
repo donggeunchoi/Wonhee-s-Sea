@@ -18,6 +18,9 @@ public class BackendManager : Singleton<BackendManager>
     bool saveInProgress;
     bool saveRequested;
     float retrySaveAt;
+    const float SAVE_RESPONSE_TIMEOUT = 45f;
+    float saveStartedAt;
+    int saveRequestVersion;
     int gameDataLoadVersion;
     readonly HashSet<EGameData> loadedGameData = new HashSet<EGameData>();
     public bool IsGameDataReady => loadedGameData.Count == RequiredGameData.Count;
@@ -625,10 +628,15 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             return;
 
         saveInProgress = true;
+        saveStartedAt = Time.realtimeSinceStartup;
+        int requestVersion = ++saveRequestVersion;
         try
         {
             SendQueue.Enqueue(Backend.GameData.TransactionWriteV2, transactions, callback =>
             {
+                if( requestVersion != saveRequestVersion )
+                    return;
+
                 saveInProgress = false;
                 if( callback == null || callback.IsSuccess() == false )
                 {
@@ -649,6 +657,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     void OnSaveFailed( string message )
     {
+        saveRequestVersion++;
         saveInProgress = false;
         LastSaveError = message;
         retrySaveAt = Time.realtimeSinceStartup + 3f;
@@ -658,6 +667,9 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     private void Update()
     {
+        if( saveInProgress && Time.realtimeSinceStartup - saveStartedAt >= SAVE_RESPONSE_TIMEOUT )
+            OnSaveFailed( "[Backend] Save response timed out. Retrying the latest snapshot." );
+
         if (saveRequested && IsBackendLoggedIn && IsGameDataReady && !saveInProgress &&
             Time.realtimeSinceStartup >= retrySaveAt)
             SaveData();
