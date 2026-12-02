@@ -284,6 +284,7 @@ GameObject:
   - component: {fileID: 505786250}
   - component: {fileID: 505786252}
   - component: {fileID: 505786251}
+  - component: {fileID: 9000000000000000000}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -1238,6 +1239,11 @@ MonoBehaviour:
     enchant: 0
     maxCarryCount: 5
     currentStage: 1
+    HasDungeonFish: 0
+    MainQuestStep: 0
+    MainQuestBaseline: 0
+    MainQuestID: 0
+    LastCompletedQuestID: 0
     collectionVelues: []
   dungeonInfo:
     HP: 0
@@ -1279,6 +1285,7 @@ GameObject:
   - component: {fileID: 1550906894}
   - component: {fileID: 1550906896}
   - component: {fileID: 1550906895}
+  - component: {fileID: 9000000000000000001}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -1659,6 +1666,7 @@ MonoBehaviour:
   displayStandDatas: []
   storeDatas: []
   employeeRouteDatas: []
+  questDatas: []
   fishChartFileId: 236403
   itemDataTableChartFileId: 281651
   standChartFileId: 281624
@@ -1669,6 +1677,8 @@ MonoBehaviour:
   displayStandChartFileId: 239335
   storeDataId: 273282
   employeeRouteDataID: 281642
+  questDataId: 282342
+  stringChartFileId: 282362
 --- !u!1 &2056451501
 GameObject:
   m_ObjectHideFlags: 0
@@ -2053,3 +2063,29 @@ SceneRoots:
   - {fileID: 1426732632}
   - {fileID: 1918916831}
   - {fileID: 940129329}
+--- !u!114 &9000000000000000000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505786249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83829b856ffc4a8087a6d27c3a9dd238, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  stringID: 10
+--- !u!114 &9000000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1550906893}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83829b856ffc4a8087a6d27c3a9dd238, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  stringID: 12

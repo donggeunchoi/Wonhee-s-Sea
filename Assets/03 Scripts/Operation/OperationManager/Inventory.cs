@@ -54,6 +54,15 @@ public class Inventory : MonoBehaviour
     public int Capacity => Slots.Count;
     public int VisualCount => visualStack.Count;
 
+    public void SetItemAssetManager( ItemAssetManager assetManager )
+    {
+        if( assetManager == null || itemAssetManager == assetManager )
+            return;
+
+        itemAssetManager = assetManager;
+        SyncVisualFromSlots();
+    }
+
     public string GetPickupDebugInfo( string itemId )
     {
         int totalCount = 0;

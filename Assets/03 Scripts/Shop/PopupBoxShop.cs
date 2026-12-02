@@ -46,9 +46,16 @@ public class PopupBoxShop : MonoBehaviour
 
     List<StoreData> storeDatas = new List<StoreData>();
     List<ShopItemContent> shopItemContents = new List<ShopItemContent>();
+    StoreData selectedStore;
+    ItemDataTable selectedItem;
+    Sprite selectedIcon;
+    GridLayoutGroup itemGrid;
+    ScrollRect scrollRect;
 
     private void Awake()
     {
+        itemGrid = itemTransform.GetComponent<GridLayoutGroup>();
+        scrollRect = storeScrollView.GetComponent<ScrollRect>();
         storeDatas = JsonManager.Ins.GetJson<StoreData>();
         foreach (var tap in storeTaps)
         {
@@ -62,26 +69,43 @@ public class PopupBoxShop : MonoBehaviour
         {
             InitData(currentType);
         }).AddTo(this);
+
+        UserManager.Ins.OnLanguageChanged.Subscribe( _ =>
+        {
+            InitData( currentType );
+            if( selectedStore != null && selectedItem != null && itemInfoPrefab != null && itemInfoPrefab.gameObject.activeSelf )
+                ShowItemInfo( selectedStore, selectedItem, selectedIcon );
+        } ).AddTo( this );
     }
 
     private void OnEnable()
     {
+        transform.SetAsLastSibling();
         InitData(currentType);
     }
 
     private void OnDisable()
     {
+        selectedStore = null;
+        selectedItem = null;
+        selectedIcon = null;
         if(itemInfoPrefab != null )
             itemInfoPrefab.OnClickClose();
     }
 
     void ShowItemInfo( StoreData storeData, ItemDataTable itemTable, Sprite icon )
     {
+        if( storeData == null || itemTable == null || itemInfoPrefab == null || UserManager.Ins == null )
+            return;
+
+        selectedStore = storeData;
+        selectedItem = itemTable;
+        selectedIcon = icon;
         var data = new ItemInfoPopupData
         {
             id = itemTable.itemId,
             icon = icon,
-            name = itemTable.name,
+            name = UserManager.Ins.GetItemName( itemTable.itemId, itemTable.name ),
             hasOwnedCount = false
         };
 
@@ -108,7 +132,8 @@ public class PopupBoxShop : MonoBehaviour
             data.hasUpgrade = level < int.MaxValue;
             data.level = level;
             data.upgradeCost = cost >= 0 ? cost.ToString( "N0" ) : string.Empty;
-            data.canUpgrade = cost >= 0 && userManager.userInfo != null && userManager.userInfo.gold >= cost;
+            data.upgradeCostIcon = SpriteManager.Ins.OnGetSprite( EItemType.Enchant );
+            data.canUpgrade = userManager.CanUpgradeWeapon( itemTable.itemId, cost );
             onUpgrade = ( itemID, count ) => OnUpgrade( storeData, itemTable, icon, itemID, count );
         }
 
@@ -127,16 +152,20 @@ public class PopupBoxShop : MonoBehaviour
             return;
 
         if( userManager.TryUpgradeWeapon( itemID, storeData.sellCost ) )
+        {
             backendManager.SaveData();
+            userManager.OnResources.OnNext( true );
+        }
 
         ShowItemInfo( storeData, itemTable, icon );
     }
 
     void InitData(EStoreType type)
     {
-        txGold.text = string.Format("{0}", UserManager.Ins.userInfo.gold);
-        txDia.text = string.Format("{0}", UserManager.Ins.userInfo.dia);
-        txEnchant.text = string.Format("{0}", UserManager.Ins.userInfo.enchant);
+        bool isCategoryChanged = currentType != type;
+        txGold.text = UserManager.Ins.userInfo.gold.ToString( "N0" );
+        txDia.text = UserManager.Ins.userInfo.dia.ToString( "N0" );
+        txEnchant.text = UserManager.Ins.userInfo.enchant.ToString( "N0" );
 
         var storeJsons = storeDatas.FindAll(info => info.storeType == (int)type);
 
@@ -173,5 +202,38 @@ public class PopupBoxShop : MonoBehaviour
         {
             shopItemContents[i].gameObject.SetActive(false);
         }
+
+        ReflashGrid();
+        if( isCategoryChanged && scrollRect != null )
+        {
+            scrollRect.StopMovement();
+            scrollRect.content.anchoredPosition = Vector2.zero;
+            scrollRect.verticalNormalizedPosition = 1f;
+        }
+    }
+
+    private void OnRectTransformDimensionsChange()
+    {
+        ReflashGrid();
+    }
+
+    void ReflashGrid()
+    {
+        var contentRect = itemTransform as RectTransform;
+        if( itemGrid == null || contentRect == null )
+            return;
+
+        float width = ( contentRect.rect.width - itemGrid.padding.horizontal - itemGrid.spacing.x ) / 2f;
+        if( width <= 0f )
+            return;
+
+        Vector2 size = new Vector2( width, width * 1.12f );
+        if( itemGrid.cellSize != size )
+            itemGrid.cellSize = size;
+    }
+
+    public void OnClickClose()
+    {
+        gameObject.SetActive( false );
     }
 }

@@ -41,6 +41,10 @@ public class UIManager : Singleton<UIManager>
     [SerializeField]
     GameObject popupBoxSetting;
 
+    [Header("퀘스트")]
+    [SerializeField]
+    TextMeshProUGUI txQuest;
+
     private void Awake()
     {
         UserManager.Ins.OnResources.AsObservable().Subscribe(_ =>
@@ -51,9 +55,42 @@ public class UIManager : Singleton<UIManager>
         InitData();
     }
 
+    private void Start()
+    {
+        UserManager.Ins.OnLanguageChanged.Subscribe( _ =>
+        {
+            ReflashLanguage();
+        } ).AddTo( this );
+
+        if (gameObject.scene.name != "TownScene_Stage1")
+            return;
+
+        var user = UserManager.Ins;
+        user.InitializeTownCollections();
+
+        user.OnMainQuestChanged.Subscribe(_ => RefreshMainQuest(user)).AddTo(this);
+        RefreshMainQuest(user);
+    }
+
+    private void RefreshMainQuest(UserManager user)
+    {
+        if( txQuest == null )
+            return;
+
+        var quest = user.ActiveMainQuest;
+        if (quest == null)
+        {
+            txQuest.text = user.IsMainQuestReady ? user.GetString( StringID.QUEST_COMPLETE ) : string.Empty;
+            return;
+        }
+
+        double progress = System.Math.Min( quest.Value, user.GetMainQuestProgress( quest ) );
+        txQuest.text = user.GetString( StringID.QUEST_PROGRESS, user.GetMainQuestLabel( quest ), progress, quest.Value );
+    }
+
     void InitData()
     {
-        txLevel.text = string.Format("Lv.{0}", UserManager.Ins.userInfo.level);
+        txLevel.text = UserManager.Ins.GetString( StringID.LEVEL, UserManager.Ins.userInfo.level );
         txGold.text = string.Format("{0}", UserManager.Ins.userInfo.gold);
         txRating.text = string.Format("{0}", UserManager.Ins.userInfo.exp);
 
@@ -87,7 +124,30 @@ public class UIManager : Singleton<UIManager>
     public void OnClickSetting()
     {
         if( popupBoxSetting != null )
+        {
             popupBoxSetting.SetActive( true );
+            if( popupBoxSetting.TryGetComponent( out PopupBoxSetting setting ) )
+                setting.InitLanguageButtons( this );
+        }
+    }
+
+    public void OnClickLanguage( int languageIndex )
+    {
+        if( languageIndex < ( int ) ELanguage.Korean || languageIndex > ( int ) ELanguage.Japanese )
+            return;
+
+        UserManager.Ins.SetLanguage( ( ELanguage ) languageIndex );
+        ReflashLanguage();
+    }
+
+    void ReflashLanguage()
+    {
+        InitData();
+        if( popupBoxSetting != null && popupBoxSetting.TryGetComponent( out PopupBoxSetting setting ) )
+            setting.ReflashLanguage( UserManager.Ins.currentLanguage );
+
+        if( gameObject.scene.name == "TownScene_Stage1" )
+            RefreshMainQuest( UserManager.Ins );
     }
 
     public void OnClickCloseSetting()

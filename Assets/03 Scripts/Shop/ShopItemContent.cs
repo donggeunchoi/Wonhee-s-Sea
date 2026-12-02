@@ -41,8 +41,8 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
         imgIcon.sprite = SpriteManager.Ins.GetIcon(_storeData.targetId.ToString(),(EStoreType)_storeData.storeType);
 
         itemTable = JsonManager.Ins.GetJson<ItemDataTable>().Find(info => info.itemId == _storeData.targetId);
-        txName.text = itemTable != null ? itemTable.name : string.Empty;
-        txCost.text = _storeData.sellCost.ToString();
+        txName.text = itemTable != null ? UserManager.Ins.GetItemName( itemTable.itemId, itemTable.name ) : string.Empty;
+        txCost.text = _storeData.sellCost.ToString( "N0" );
         ReflashBuyButton();
     }
 
@@ -58,10 +58,10 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
     {
         var userManager = UserManager.Ins;
         if (storeData.storeType == (int)EStoreType.Ingredient)
-            return userManager == null || !userManager.userInfo.HasDungeonFish;
+            return userManager == null || userManager.userInfo == null || !userManager.userInfo.HasDungeonFish;
 
         if (userManager == null || userManager.equipInfo == null)
-            return false;
+            return true;
 
         var equipInfo = userManager.equipInfo;
         switch( ( EItemType ) itemTable.itemType1 )
@@ -101,27 +101,11 @@ public class ShopItemContent : MonoBehaviour, IPointerClickHandler
         if( userManager == null || userManager.userInfo == null || backendManager == null )
             return;
 
-        int cost = storeData.sellCost;
-        if( cost < 0 || userManager.userInfo.gold < cost)
-        {
-            Debug.Log("재화없읍");
-            return;
-        }
-
         EItemType itemType = ( EItemType ) itemTable.itemType1;
         bool isRawRice = itemType == EItemType.Ingredient && ( EIngredientType ) itemTable.itemType2 == EIngredientType.Rawrice;
         int itemID = itemTable.itemId;
-        if( userManager.AddItem( itemType, itemID, 1 ) == false)
-        {
-            Debug.Log("아이템 없음");
+        if( userManager.TryPurchaseStoreItem( storeData.storeId ) == false )
             return;
-        }
-
-        if( userManager.ConsumeGood( EGoodType.Gold, cost ) == false)
-        {
-            Debug.Log("소모 오류");
-            return;
-        }
 
         backendManager.SaveData();
         UserManager.Ins.OnResources.OnNext(true);

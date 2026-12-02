@@ -1,6 +1,16 @@
 using System;
 
 [Serializable]
+public class stringJson
+{
+    public int stringID;
+    public string KR;
+    public string EN;
+    public string CH;
+    public string JP;
+}
+
+[Serializable]
 public class FishData
 {
     public int fishId;
@@ -103,4 +113,18 @@ public class EmployeeRouteData
     public int SourceStandID;
     public int TargetStandID;
     public int ItmeID;
+}
+
+[Serializable]
+public class QuestData
+{
+    public int QuestID;
+    public int CollectionType1;
+    public int CollectionType2;
+    public int CollectionType3;
+    public int Value;
+    public int InVaccum;
+    public int RewardType1;
+    public int RewardType2;
+    public int RewardCount;
 }

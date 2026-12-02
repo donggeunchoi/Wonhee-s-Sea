@@ -106,6 +106,11 @@ public class PopupBoxItemInfo : MonoBehaviour
     Action<int,int> onUpgrade = null;
     ItemInfoPopupData itemData = null;
 
+    private void OnEnable()
+    {
+        transform.SetAsLastSibling();
+    }
+
     public void InitData( ItemInfoPopupData data, Action<bool> _OnEquip = null, Action<int,int> _onUpgrade = null )
     {
         const float COMPACT_BODY_HEIGHT = 560;
@@ -122,7 +127,7 @@ public class PopupBoxItemInfo : MonoBehaviour
         objEquipped.SetActive( data.isEquipped );
         txCategory.text = data.category;
         txCategory.transform.parent.gameObject.SetActive( string.IsNullOrEmpty( data.category ) == false );
-        txOwnedCount.text = string.Format( "보유 {0:N0}개", data.ownedCount );
+        txOwnedCount.text = string.Format( UserManager.Ins.GetString( StringID.OWNED_COUNT ), data.ownedCount );
         txOwnedCount.transform.parent.gameObject.SetActive( data.hasOwnedCount );
         txName.text = data.name;
         txDescription.text = data.description;
@@ -158,7 +163,7 @@ public class PopupBoxItemInfo : MonoBehaviour
         rectUpgrade.gameObject.SetActive( data.hasUpgrade );
         if( data.hasUpgrade )
         {
-            txUpgradeLevel.text = string.Format( "Lv. {0} → <color=#087BFF>Lv. {1}</color>", data.level, data.level + 1 );
+            txUpgradeLevel.text = string.Format( UserManager.Ins.GetString( StringID.UPGRADE_LEVEL ), data.level, data.level + 1 );
             imgUpgradeCost.sprite = data.upgradeCostIcon;
             imgUpgradeCost.enabled = data.upgradeCostIcon != null;
             imgUpgradeCost.color = Color.white;
@@ -178,7 +183,8 @@ public class PopupBoxItemInfo : MonoBehaviour
 
         float currentBodyHeight = visibleCount > 0 ? bodyHeight : COMPACT_BODY_HEIGHT;
         float panelHeight = currentBodyHeight + ( data.hasUpgrade ? upgradeHeight : 0 ) + ( hasFooter ? footerHeight : 0 );
-        panelFitter.aspectRatio = panelWidth / panelHeight;
+        float frameHeight = Mathf.Max( panelHeight, panelWidth * 597f / 380f );
+        panelFitter.aspectRatio = panelWidth / frameHeight;
         float bodyBottom = 1 - currentBodyHeight / panelHeight;
         rectBody.anchorMin = new Vector2( 0, bodyBottom );
         rectUpgrade.anchorMin = new Vector2( 0, hasFooter ? footerHeight / panelHeight : 0 );

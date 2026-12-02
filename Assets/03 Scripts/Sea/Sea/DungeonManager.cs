@@ -62,6 +62,7 @@ public class DungeonManager : MonoBehaviour
                 BackendManager.Ins.OnTossFish.OnNext(fishId);
         }
 
+        UserManager.Ins.AdvanceMainQuest();
         BackendManager.Ins.SaveData();
         SceneManager.LoadScene("TownScene_Stage1");
     }

@@ -12,8 +12,7 @@ public class PlayerStackTest : MonoBehaviour
     [SerializeField] private int itemId2;
     [SerializeField] private int addCount = 3;
 
-    private bool isInitialized = false;
-
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void Start()
     {
         if (itemRuntimeDatabase == null)
@@ -25,17 +24,6 @@ public class PlayerStackTest : MonoBehaviour
             return;
         }
 
-        List<ItemDataTable> items = JsonManager.Ins.GetJson<ItemDataTable>();
-        if (items == null || items.Count == 0)
-        {
-            Debug.LogError("ItemDataTable 데이터가 비어있음");
-            return;
-        }
-
-        itemRuntimeDatabase.SetItems(items);
-        isInitialized = true;
-
-        Debug.Log("PlayerStackTest: ItemRuntimeDatabase 초기화 완료");
     }
 
 
@@ -61,4 +49,5 @@ public class PlayerStackTest : MonoBehaviour
             Debug.Log($"[PlayerStackTest] Add 결과 / itemId2={itemIdString2}, count={addCount}, result={result2}, 현재개수={inventory.CountOf(itemIdString2)}");
         }
     }
+#endif
 }
