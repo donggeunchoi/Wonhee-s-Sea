@@ -106,6 +106,11 @@ public class PopupBoxItemInfo : MonoBehaviour
     Action<int,int> onUpgrade = null;
     ItemInfoPopupData itemData = null;
 
+    private void OnEnable()
+    {
+        transform.SetAsLastSibling();
+    }
+
     public void InitData( ItemInfoPopupData data, Action<bool> _OnEquip = null, Action<int,int> _onUpgrade = null )
     {
         const float COMPACT_BODY_HEIGHT = 560;
@@ -178,7 +183,8 @@ public class PopupBoxItemInfo : MonoBehaviour
 
         float currentBodyHeight = visibleCount > 0 ? bodyHeight : COMPACT_BODY_HEIGHT;
         float panelHeight = currentBodyHeight + ( data.hasUpgrade ? upgradeHeight : 0 ) + ( hasFooter ? footerHeight : 0 );
-        panelFitter.aspectRatio = panelWidth / panelHeight;
+        float frameHeight = Mathf.Max( panelHeight, panelWidth * 597f / 380f );
+        panelFitter.aspectRatio = panelWidth / frameHeight;
         float bodyBottom = 1 - currentBodyHeight / panelHeight;
         rectBody.anchorMin = new Vector2( 0, bodyBottom );
         rectUpgrade.anchorMin = new Vector2( 0, hasFooter ? footerHeight / panelHeight : 0 );

@@ -80,6 +80,7 @@ public class PopupBoxShop : MonoBehaviour
 
     private void OnEnable()
     {
+        transform.SetAsLastSibling();
         InitData(currentType);
     }
 
