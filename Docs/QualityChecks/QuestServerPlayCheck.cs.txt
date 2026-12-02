@@ -6,6 +6,7 @@ using BackEnd;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -94,6 +95,24 @@ public static class QuestServerPlayCheck
         System.Diagnostics.Process.GetCurrentProcess().Kill();
     }
 
+    static void ClickReturn( DungeonManager dungeon )
+    {
+        foreach( var button in UnityEngine.Object.FindObjectsOfType<Button>() )
+        {
+            for( int i = 0; i < button.onClick.GetPersistentEventCount(); i++ )
+            {
+                if( button.onClick.GetPersistentTarget( i ) != dungeon || button.onClick.GetPersistentMethodName( i ) != "ReturnToTown" )
+                    continue;
+
+                Check( button.IsInteractable() && EventSystem.current != null, "Actual result return button and EventSystem are available" );
+                var pointer = new PointerEventData( EventSystem.current ) { button = PointerEventData.InputButton.Left };
+                ExecuteEvents.Execute( button.gameObject, pointer, ExecuteEvents.pointerClickHandler );
+                return;
+            }
+        }
+        throw new Exception( "Actual result return button binding is missing" );
+    }
+
     static void Tick()
     {
         if( SessionState.GetBool( KEY, false ) == false )
@@ -148,6 +167,29 @@ public static class QuestServerPlayCheck
                     return;
                 }
                 var expected = JsonUtility.FromJson<Expected>( File.ReadAllText( DIR + "/expected.json" ) );
+                if( mode == "SettlementLocked" || mode == "SettlementKill" )
+                {
+                    Match( expected, "Settlement test begins from acknowledged dedicated account" );
+                    SessionState.SetInt( KEY + "FishBefore", ( int ) UserManager.Ins.GetCollectedCount( ECollectionType.Fish, 10000 ) );
+                    UserManager.Ins.userInfo.fishContainer.TryGetValue( "D10000", out int storedFish );
+                    SessionState.SetInt( KEY + "StoredBefore", storedFish );
+                    SessionState.SetInt( KEY + "Phase", 40 );
+                    SceneManager.LoadScene( "Gwang_DungeonScene" );
+                    frame = Time.frameCount;
+                    return;
+                }
+                if( mode == "VerifySettlement" )
+                {
+                    Match( expected, "Settlement checkpoint restores quest and reward after actual process termination" );
+                    int submittedFish = int.Parse( File.ReadAllText( DIR + "/settlement-count.txt" ) );
+                    Check( UserManager.Ins.GetCollectedCount( ECollectionType.Fish, 10000 ) == submittedFish, "Settlement fish collection survives pending-save process kill" );
+                    Call( UserManager.Ins, "AdvanceMainQuest", false );
+                    Match( expected, "Settlement recovery does not issue reward twice" );
+                    Check( File.Exists( ( string ) Call( BackendManager.Ins, "GetPendingSavePath" ) ) == false, "Settlement recovery is acknowledged and journal cleared" );
+                    Check( exceptions == 0, "Settlement reconnect has no runtime exception" );
+                    Finish( true );
+                    return;
+                }
                 if( mode == "KillLatest" )
                 {
                     Match( expected, "Fresh crash test begins from acknowledged server state" );
@@ -326,6 +368,73 @@ public static class QuestServerPlayCheck
                 }
                 Check( mode == "Verify" && State().quest == 5 && State().completed == 4, "Final reconnect preserves completed first four quests" );
                 Check( exceptions == 0, "No runtime exception during reconnect verification" );
+                Finish( true );
+                return;
+            }
+            if( phase == 40 )
+            {
+                if( SceneManager.GetActiveScene().name != "Gwang_DungeonScene" || Time.frameCount < frame + 5 || BackendManager.Ins.IsSaving )
+                    return;
+
+                Time.timeScale = 0;
+                var inventory = UnityEngine.Object.FindObjectOfType<PlayerInventory>();
+                Check( inventory != null, "Actual dungeon inventory exists for settlement boundary" );
+                inventory.AddFish( 10000 );
+                Check( inventory.FishList.Count == 1, "Controlled catch enters actual inventory once" );
+                var dungeon = UnityEngine.Object.FindObjectOfType<DungeonManager>();
+                dungeon.RequestReturn();
+                dungeon.RequestReturn();
+                Check( Field<List<int>>( dungeon, "_settledFish" ).Count == 1, "Repeated finish input does not duplicate settlement list" );
+                if( mode == "SettlementLocked" )
+                {
+                    string path = ( string ) Call( BackendManager.Ins, "GetPendingSavePath" );
+                    using( var locked = new FileStream( path + ".tmp", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None ) )
+                    {
+                        int ownedBefore = UserManager.Ins.userInfo.fishContainer[ "D10000" ];
+                        try
+                        {
+                            UserManager.Ins.userInfo.fishContainer[ "D10000" ] = int.MaxValue;
+                            ClickReturn( dungeon );
+                            Check( Field<List<int>>( dungeon, "_settledFish" ).Count == 1, "Rejected capacity-bound fish remains pending instead of being discarded" );
+                            Check( UserManager.Ins.GetCollectedCount( ECollectionType.Fish, 10000 ) == SessionState.GetInt( KEY + "FishBefore", -1 ), "Rejected fish never advances collection or reward" );
+                            Check( SceneManager.GetActiveScene().name == "Gwang_DungeonScene", "Rejected fish prevents scene transition" );
+                        }
+                        finally
+                        {
+                            UserManager.Ins.userInfo.fishContainer[ "D10000" ] = ownedBefore;
+                        }
+                        ClickReturn( dungeon );
+                        Check( SceneManager.GetActiveScene().name == "Gwang_DungeonScene", "Local checkpoint write failure keeps dungeon result scene" );
+                        Check( Field<bool>( dungeon, "_returning" ) == false, "Local checkpoint failure permits another return attempt" );
+                        ClickReturn( dungeon );
+                        Check( UserManager.Ins.GetCollectedCount( ECollectionType.Fish, 10000 ) == SessionState.GetInt( KEY + "FishBefore", -1 ) + 1, "Repeated blocked return never grants settled fish twice" );
+                    }
+                    results.Add( "EXPECTED_ERROR_LOGS 3 and EXPECTED_WARNING_LOGS 1: rejected capacity-bound fish and locked checkpoint writes; temporary boundary model never sent to server" );
+                }
+                ClickReturn( dungeon );
+                dungeon.ReturnToTown();
+                Check( UserManager.Ins.GetCollectedCount( ECollectionType.Fish, 10000 ) == SessionState.GetInt( KEY + "FishBefore", -1 ) + 1, "Return input grants collection exactly once" );
+                Check( UserManager.Ins.userInfo.fishContainer[ "D10000" ] == SessionState.GetInt( KEY + "StoredBefore", -1 ) + 1, "Return input adds exactly one owned fish" );
+                File.WriteAllText( DIR + "/expected.json", JsonUtility.ToJson( State() ) );
+                if( mode == "SettlementKill" )
+                {
+                    Check( BackendManager.Ins.IsSaving, "Settlement save is pending before abrupt process termination" );
+                    Check( File.Exists( ( string ) Call( BackendManager.Ins, "GetPendingSavePath" ) ), "Settlement checkpoint exists before process kill" );
+                    File.WriteAllText( DIR + "/settlement-count.txt", ( SessionState.GetInt( KEY + "FishBefore", -1 ) + 1 ).ToString() );
+                    KillTestProcess();
+                    return;
+                }
+                SessionState.SetInt( KEY + "Phase", 41 );
+                frame = Time.frameCount;
+                return;
+            }
+            if( phase == 41 )
+            {
+                if( SceneManager.GetActiveScene().name != "TownScene_Stage1" || Time.frameCount < frame + 5 || BackendManager.Ins.IsSaving )
+                    return;
+
+                Check( File.Exists( ( string ) Call( BackendManager.Ins, "GetPendingSavePath" ) ) == false, "Unlocked retry reaches town and receives server acknowledgment" );
+                Check( exceptions == 0, "Settlement file-failure and retry have no runtime exception" );
                 Finish( true );
                 return;
             }

@@ -1,4 +1,4 @@
-param([string]$Method = 'QuestChartReadOnlyCheck.Run', [ValidateSet('Seed','Entry','Return','Unlock','Ingredient','Verify','Boundary','KillBefore','VerifyBefore','KillPending','VerifyPending','KillSaved','VerifySaved','VerifyDurable','Edges','KillQueued','VerifyQueued','KillEquipment','VerifyEquipment','VerifyComplete','EdgesFinal','KillLatest','VerifyLatest','RetryEdges')][string]$Mode = 'Seed')
+param([string]$Method = 'QuestChartReadOnlyCheck.Run', [ValidateSet('Seed','Entry','Return','Unlock','Ingredient','Verify','Boundary','KillBefore','VerifyBefore','KillPending','VerifyPending','KillSaved','VerifySaved','VerifyDurable','Edges','KillQueued','VerifyQueued','KillEquipment','VerifyEquipment','VerifyComplete','EdgesFinal','KillLatest','VerifyLatest','RetryEdges','SettlementLocked','SettlementKill','VerifySettlement')][string]$Mode = 'Seed')
 $ErrorActionPreference = 'Stop'
 $questLock = 'E:/Git/Wonhee-s-Sea/outputs/quest-validation-project/Temp/UnityLockfile'
 if( Test-Path -LiteralPath $questLock )
@@ -33,7 +33,7 @@ finally
 }
 Write-Output "Quest QA PID: $($questProcess.Id)"
 $questProcess.WaitForExit()
-if( $Mode.StartsWith('Kill') )
+if( $Mode.StartsWith('Kill') -or $Mode -eq 'SettlementKill' )
 {
     $questCrashReport = 'E:/Git/Wonhee-s-Sea/outputs/quest-validation-project/QualityResults/QuestServer/' + $Mode + '.txt'
     if( (Test-Path -LiteralPath $questCrashReport) -and (Get-Item -LiteralPath $questCrashReport).LastWriteTimeUtc -ge $questLaunchUtc -and ([IO.File]::ReadAllText($questCrashReport).Contains('PLANNED abrupt termination of this isolated Unity process')) )

@@ -52,19 +52,39 @@ public class DungeonManager : MonoBehaviour
 
     public void ReturnToTown()
     {
-        if (_settledFish == null || _returning) return;
+        if( _settledFish == null || _returning )
+            return;
+
+        var user = UserManager.Ins;
+        var backend = BackendManager.Ins;
+        if( user == null || backend == null || backend.IsBackendLoggedIn == false || backend.IsGameDataReady == false )
+            return;
+
         _returning = true;
 
-        foreach (int id in _settledFish)
+        for( int i = _settledFish.Count - 1; i >= 0; i-- )
         {
+            int id = _settledFish[ i ];
+            if( user.AddDungeonFish( id, 1 ) == false )
+            {
+                Debug.LogWarning( $"던전 어획 정산 대기. FishID: {id}" );
+                continue;
+            }
+
+            _settledFish.RemoveAt( i );
             string fishId = id.ToString();
-            if (UserManager.Ins.AddDungeonFish(id, 1))
-                BackendManager.Ins.OnTossFish.OnNext(fishId);
+            backend.OnTossFish.OnNext( fishId );
         }
 
-        UserManager.Ins.AdvanceMainQuest();
-        BackendManager.Ins.SaveData();
-        SceneManager.LoadScene("TownScene_Stage1");
+        user.AdvanceMainQuest();
+        bool isCheckpointSaved = backend.TrySaveCheckpoint();
+        if( _settledFish.Count > 0 || isCheckpointSaved == false )
+        {
+            _returning = false;
+            return;
+        }
+
+        SceneManager.LoadScene( "TownScene_Stage1" );
     }
 
     private void OnDestroy()

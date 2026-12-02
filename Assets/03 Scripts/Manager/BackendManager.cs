@@ -573,26 +573,32 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     public void SaveData()
     {
+        TrySaveCheckpoint();
+    }
+
+    // 서버 응답이 아니라 재접속 복구가 가능한 로컬 기록의 성공 여부다.
+    public bool TrySaveCheckpoint()
+    {
         if( IsBackendLoggedIn == false || IsGameDataReady == false )
         {
             saveRequested = true;
-            return;
+            return false;
         }
 
         var user = UserManager.Ins;
         if( user == null || user.userInfo == null || user.equipInfo == null || user.buildingInfo == null || user.dungeonInfo == null )
         {
             OnSaveFailed( "[Backend] 저장할 사용자 데이터가 준비되지 않았습니다." );
-            return;
+            return false;
         }
         user.CaptureBuildingInfo();
         if( TryPersistPendingSave( out PendingSaveData pendingSave ) == false )
-            return;
+            return false;
 
         if( saveInProgress || Time.realtimeSinceStartup < retrySaveAt )
         {
             saveRequested = true;
-            return;
+            return true;
         }
 
         saveRequested = false;
@@ -635,7 +641,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         if (transactions.Count == 0)
         {
             ClearPendingSave( pendingSave.id );
-            return;
+            return true;
         }
 
         saveInProgress = true;
@@ -667,6 +673,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         {
             OnSaveFailed( "[Backend] Save request exception: " + exception );
         }
+        return true;
     }
 
     void OnSaveFailed( string message )
