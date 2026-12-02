@@ -7,9 +7,11 @@ public class FishHpUI : MonoBehaviour
 {
     [SerializeField] private Image _fillImage;
     [SerializeField] private float _visibleTime = 2f;
+    [SerializeField, Min(0.01f)] private float _fillAnimationDuration = 0.2f;
 
     private FishStats _stats;
     private Coroutine _hideRoutine;
+    private float _targetFill = 1f;
 
     public void Init(FishStats stats)
     {
@@ -26,8 +28,9 @@ public class FishHpUI : MonoBehaviour
 
         _stats.OnDamaged += OnDamaged;
 
+        _targetFill = 1f;
         if (_fillImage != null)
-            _fillImage.fillAmount = 1f;
+            _fillImage.fillAmount = _targetFill;
 
         gameObject.SetActive(false);
     }
@@ -37,8 +40,7 @@ public class FishHpUI : MonoBehaviour
         if (_fillImage == null) return;
         if (max <= 0f) return;
 
-        float ratio = Mathf.Clamp01(current / max);
-        _fillImage.fillAmount = ratio;
+        _targetFill = Mathf.Clamp01(current / max);
 
         gameObject.SetActive(true);
 
@@ -46,6 +48,15 @@ public class FishHpUI : MonoBehaviour
             StopCoroutine(_hideRoutine);
 
         _hideRoutine = StartCoroutine(C_HideAfterDelay());
+    }
+
+    private void Update()
+    {
+        if (_fillImage == null || _fillImage.fillAmount == _targetFill)
+            return;
+
+        _fillImage.fillAmount = Mathf.MoveTowards(
+            _fillImage.fillAmount, _targetFill, Time.deltaTime / Mathf.Max(0.01f, _fillAnimationDuration));
     }
 
     private IEnumerator C_HideAfterDelay()

@@ -406,6 +406,7 @@ MonoBehaviour:
   - {fileID: 6617037314581986297, guid: 915521448d5b3d94284586ada6a1c38f, type: 3}
   - {fileID: 8031158195882196500, guid: 1a5dac7e0fdf6914c947f10410273c38, type: 3}
   - {fileID: 7330135562300145863, guid: 1a86acb7bf87b9c4da44504b2bbdb1a3, type: 3}
+  - {fileID: 8031158195882196500, guid: 5debe3a132f74c4199883823b6bc2b2d, type: 3}
 --- !u!1 &908532906
 GameObject:
   m_ObjectHideFlags: 0
@@ -1366,11 +1367,11 @@ PrefabInstance:
     - target: {fileID: 3893011893758042052, guid: 78b1ba4b950c20a4cb6e7804a49b101f, type: 3}
       propertyPath: _aimJoystickObj
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 7025640013902038002}
     - target: {fileID: 3893011893758042052, guid: 78b1ba4b950c20a4cb6e7804a49b101f, type: 3}
       propertyPath: _attackButtonObj
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 7025640013902038001}
     - target: {fileID: 797265196185510909, guid: 78b1ba4b950c20a4cb6e7804a49b101f, type: 3}
       propertyPath: m_Name
       value: Player_D
@@ -2075,3 +2076,13 @@ SceneRoots:
   - {fileID: 1965470808}
   - {fileID: 1607466699}
   - {fileID: 10460198}
+--- !u!1 &7025640013902038001 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2234572539933193200, guid: 01b00839d291b574e9dcc72408bba1f9, type: 3}
+  m_PrefabInstance: {fileID: 4419907631398750088}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7025640013902038002 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6266849842703551655, guid: 01b00839d291b574e9dcc72408bba1f9, type: 3}
+  m_PrefabInstance: {fileID: 4419907631398750088}
+  m_PrefabAsset: {fileID: 0}

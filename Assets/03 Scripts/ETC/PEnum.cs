@@ -196,15 +196,15 @@ public enum FishState
 
 public enum WeaponType
 {
-    Dagger = 0,
-    Harpoon = 1,
+    Harpoon = 0,
+    HarpoonGun = 1,
     SMG = 2,
 }
 
 public enum WeaponKind
 {
-    Dagger = 0,
-    Harpoon = 1,
+    Harpoon = 0,
+    HarpoonGun = 1,
     SMG = 2,
 }
 

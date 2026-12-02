@@ -1,30 +1,18 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class ReturnUI : MonoBehaviour
 {
     [SerializeField] private GameObject _returnButton;
+    [SerializeField] private DepthCalculator _depthCalculator;
 
-    private void Awake()
+    private const float ReturnMaxDepth = 1f;
+
+    private void LateUpdate()
     {
-        if (_returnButton != null)
-            _returnButton.SetActive(false);
-    }
+        if (_returnButton == null || _depthCalculator == null) return;
 
-    private void OnTriggerEnter2D(Collider2D other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        if (_returnButton != null)
-            _returnButton.SetActive(true);
-    }
-
-    private void OnTriggerExit2D(Collider2D other)
-    {
-        if (!other.CompareTag("Player")) return;
-
-        if (_returnButton != null)
-            _returnButton.SetActive(false);
+        bool canReturn = _depthCalculator.CurrentDepth <= ReturnMaxDepth;
+        if (_returnButton.activeSelf != canReturn)
+            _returnButton.SetActive(canReturn);
     }
 }
