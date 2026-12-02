@@ -1238,6 +1238,9 @@ MonoBehaviour:
     enchant: 0
     maxCarryCount: 5
     currentStage: 1
+    HasDungeonFish: 0
+    MainQuestStep: 0
+    MainQuestBaseline: 0
     collectionVelues: []
   dungeonInfo:
     HP: 0
@@ -1659,6 +1662,7 @@ MonoBehaviour:
   displayStandDatas: []
   storeDatas: []
   employeeRouteDatas: []
+  questDatas: []
   fishChartFileId: 236403
   itemDataTableChartFileId: 281651
   standChartFileId: 281624
@@ -1669,6 +1673,7 @@ MonoBehaviour:
   displayStandChartFileId: 239335
   storeDataId: 273282
   employeeRouteDataID: 281642
+  questDataId: 282214
 --- !u!1 &2056451501
 GameObject:
   m_ObjectHideFlags: 0

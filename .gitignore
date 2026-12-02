@@ -3,6 +3,11 @@
 # Get latest from https://github.com/github/gitignore/blob/main/Unity.gitignore
 #
 .utmp/
+
+# Local generated deliverables and authoring dependencies
+/outputs/
+node_modules/
+
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/

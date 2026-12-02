@@ -104,3 +104,16 @@ public class EmployeeRouteData
     public int TargetStandID;
     public int ItmeID;
 }
+
+[Serializable]
+public class QuestData
+{
+    public int QuestID;
+    public int CollectionType1;
+    public int CollectionType2;
+    public int Value;
+    public int InVaccum;
+    public int RewardType1;
+    public int RewardType2;
+    public int RewardCount;
+}

@@ -29,6 +29,7 @@ public class BackendManager : Singleton<BackendManager>
     public List<DisplayStandData> displayStandDatas = new List<DisplayStandData>();
     public List<StoreData> storeDatas = new List<StoreData>();
     public List<EmployeeRouteData> employeeRouteDatas = new List<EmployeeRouteData>();
+    public List<QuestData> questDatas = new List<QuestData>();
 
     public Subject<bool> OnInitBackEnd = new Subject<bool>();
     public Subject<bool> OnBackEndLogin = new Subject<bool>();
@@ -54,6 +55,7 @@ public class BackendManager : Singleton<BackendManager>
     [SerializeField] private string displayStandChartFileId = "";
     [SerializeField] private string storeDataId = "";
     [SerializeField] string employeeRouteDataID = "";
+    [SerializeField] string questDataId = "";
 
     public Subject<bool> OnChangedLoginGoogle = new Subject<bool>();
 
@@ -658,6 +660,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         isSuccess &= LoadDisplayStandChart();
         isSuccess &= LoadStoreDataChart();
         isSuccess &= LoadEmployeeRouteDataChart();
+        isSuccess &= LoadQuestDataChar();
         OnLoadAllChartData.OnNext(isSuccess);
     }
 
@@ -920,6 +923,31 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             data.TargetStandID = GetInt(row, "TargetStandID");
             data.ItmeID = GetInt(row, "ItmeID");
             employeeRouteDatas.Add(data);
+        }
+        JsonManager.Ins.SetJson<EmployeeRouteData>(employeeRouteDatas);
+        Debug.Log($"[Backend] DisplayStand chart load success : {employeeRouteDatas.Count}");
+        return true;
+    }
+
+    bool LoadQuestDataChar()
+    {
+        questDatas.Clear();
+        JsonData rows = GetChartRows(questDataId, "questDatas");
+        if (rows == null)
+            return false;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            JsonData row = rows[i];
+            QuestData data = new QuestData();
+            data.QuestID = GetInt(row, "QuestID");
+            data.CollectionType1 = GetInt(row, "CollectionType1");
+            data.CollectionType2 = GetInt(row, "CollectionType2");
+            data.Value = GetInt(row, "Value");
+            data.InVaccum = GetInt(row, "InVaccum");
+            data.RewardType1 = GetInt(row, "RewardType1");
+            data.RewardType2 = GetInt(row, "RewardType2");
+            data.RewardCount = GetInt(row, "RewardCount");
+            questDatas.Add(data);
         }
         JsonManager.Ins.SetJson<EmployeeRouteData>(employeeRouteDatas);
         Debug.Log($"[Backend] DisplayStand chart load success : {employeeRouteDatas.Count}");
