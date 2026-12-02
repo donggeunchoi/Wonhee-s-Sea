@@ -41,8 +41,9 @@ public class UIManager : Singleton<UIManager>
     [SerializeField]
     GameObject popupBoxSetting;
 
-    [SerializeField] private TMP_FontAsset mainQuestFont;
-    private TextMeshProUGUI mainQuestText;
+    [Header("퀘스트")]
+    [SerializeField]
+    TextMeshProUGUI txQuest;
 
     private void Awake()
     {
@@ -74,21 +75,6 @@ public class UIManager : Singleton<UIManager>
         background.color = new Color(0.09f, 0.15f, 0.19f, 0.92f);
         background.raycastTarget = false;
 
-        var label = new GameObject("Progress", typeof(RectTransform), typeof(TextMeshProUGUI));
-        label.layer = panel.layer;
-        mainQuestText = label.GetComponent<TextMeshProUGUI>();
-        var textRect = mainQuestText.rectTransform;
-        textRect.SetParent(panelRect, false);
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(12f, 4f);
-        textRect.offsetMax = new Vector2(-12f, -4f);
-        mainQuestText.font = mainQuestFont;
-        mainQuestText.color = Color.white;
-        mainQuestText.fontSize = 20f;
-        mainQuestText.alignment = TextAlignmentOptions.MidlineLeft;
-        mainQuestText.raycastTarget = false;
-
         user.OnMainQuestChanged.Subscribe(_ => RefreshMainQuest(user)).AddTo(this);
         RefreshMainQuest(user);
     }
@@ -98,12 +84,12 @@ public class UIManager : Singleton<UIManager>
         var quest = user.ActiveMainQuest;
         if (quest == null)
         {
-            mainQuestText.text = "메인 퀘스트 완료";
+            txQuest.text = "메인 퀘스트 완료";
             return;
         }
 
         double progress = System.Math.Min(quest.Target, user.GetMainQuestProgress(quest));
-        mainQuestText.text = $"{quest.Label}\n{progress:0} / {quest.Target}";
+        txQuest.text = $"{quest.Label}\n{progress:0} / {quest.Target}";
     }
 
     void InitData()
