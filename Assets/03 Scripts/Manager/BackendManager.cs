@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using UniRx;
 using UnityEngine;
 
-public class BackendManager : Singleton<BackendManager>
+public partial class BackendManager : Singleton<BackendManager>
 {
     public static IReadOnlyList<EGameData> RequiredGameData { get; } = Array.AsReadOnly( new[] { EGameData.UserInfo, EGameData.DungeonInfo, EGameData.BuildingInfo, EGameData.EquipInfo } );
     PuserInfo userInfo = new PuserInfo();
@@ -430,6 +430,11 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     public void LoadAll()
     {
+        saveRequestVersion++;
+        saveInProgress = false;
+        saveRequested = false;
+        retrySaveAt = 0f;
+        pendingSaveInProgress = null;
         gameDataLoadVersion++;
         loadedGameData.Clear();
         foreach( EGameData e in RequiredGameData )
@@ -491,7 +496,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
                     }
 
                     CacheSnapshot(eGameData);
-                    OnGetLoadData.OnNext(eGameData);
+                    NotifyGameDataLoaded( eGameData );
                     Debug.Log($"[Backend] Insert Done: {eGameData}");
                 });
 
@@ -508,7 +513,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             ApplyLoadedData(eGameData, rows[0]);
             CacheSnapshot(eGameData);
 
-            OnGetLoadData.OnNext(eGameData);
+            NotifyGameDataLoaded( eGameData );
             Debug.Log($"[Backend] Load Done: {eGameData}");
         });
     }
@@ -574,13 +579,6 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             return;
         }
 
-        if (saveInProgress || Time.realtimeSinceStartup < retrySaveAt)
-        {
-            saveRequested = true;
-            return;
-        }
-
-        saveRequested = false;
         var user = UserManager.Ins;
         if( user == null || user.userInfo == null || user.equipInfo == null || user.buildingInfo == null || user.dungeonInfo == null )
         {
@@ -588,6 +586,16 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             return;
         }
         user.CaptureBuildingInfo();
+        if( TryPersistPendingSave( out PendingSaveData pendingSave ) == false )
+            return;
+
+        if( saveInProgress || Time.realtimeSinceStartup < retrySaveAt )
+        {
+            saveRequested = true;
+            return;
+        }
+
+        saveRequested = false;
         var transactions = new List<TransactionValue>();
         var acknowledge = new List<Action>();
 
@@ -625,9 +633,13 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         }
 
         if (transactions.Count == 0)
+        {
+            ClearPendingSave( pendingSave.id );
             return;
+        }
 
         saveInProgress = true;
+        pendingSaveInProgress = pendingSave;
         saveStartedAt = Time.realtimeSinceStartup;
         int requestVersion = ++saveRequestVersion;
         try
@@ -647,6 +659,8 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
                 LastSaveError = "";
                 foreach( var markSaved in acknowledge )
                     markSaved();
+                pendingSaveInProgress = null;
+                ClearPendingSave( pendingSave.id );
             });
         }
         catch( Exception exception )
