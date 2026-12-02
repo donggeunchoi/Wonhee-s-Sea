@@ -26,6 +26,8 @@
 
 ## 다국어
 
+- 상점의 재료·장비·직원·스킨 분류는 `Assets/01 Art/UI/Setting/tab_shop_*_normal.png` / `tab_shop_*_selected.png` 쌍을 사용한다. 아이콘 아래 라벨은 별도 번역 텍스트로 유지한다.
+
 - 이미지와 텍스트를 분리한다. 한국어·영어·중국어·일본어 중 특정 언어의 글자를 이미지에 포함하지 않는다.
 - 고정 라벨은 기존 LocalizedText와 문자열 ID를 사용한다. 수량·아이템명·음소거 상태 등 동적 문구는 해당 갱신 함수에서 UserManager.GetString/GetItemName/GetStandName을 재사용한다.
 - OnLanguageChanged 이후 열린 화면도 즉시 갱신한다. AddTo 또는 Dispose로 구독 수명을 관리한다.
@@ -45,5 +47,6 @@
 
 - [설정 패널](References/UI/settings-korean.png)
 - [상점 패널](References/UI/shop-korean.png)
+- [아이템 정보 패널](References/UI/iteminfo-korean.png)
 
 참조 이미지는 실제 Unity 플레이 중의 UI를 별도 카메라로 렌더링한 검토 자료다. 상점 구매·강화 및 기존 생산 로직을 UI 안에 새로 구현하지 않는다.
