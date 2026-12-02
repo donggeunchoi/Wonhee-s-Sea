@@ -1241,6 +1241,8 @@ MonoBehaviour:
     HasDungeonFish: 0
     MainQuestStep: 0
     MainQuestBaseline: 0
+    MainQuestID: 0
+    LastCompletedQuestID: 0
     collectionVelues: []
   dungeonInfo:
     HP: 0
@@ -1673,7 +1675,8 @@ MonoBehaviour:
   displayStandChartFileId: 239335
   storeDataId: 273282
   employeeRouteDataID: 281642
-  questDataId: 282214
+  questDataId: 282342
+  stringChartFileId: 282362
 --- !u!1 &2056451501
 GameObject:
   m_ObjectHideFlags: 0
