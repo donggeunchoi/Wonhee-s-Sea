@@ -63,18 +63,6 @@ public class UIManager : Singleton<UIManager>
         var user = UserManager.Ins;
         user.InitializeTownCollections();
 
-        var canvas = txGold.canvas.rootCanvas;
-        var panel = new GameObject("MainQuestHUD", typeof(RectTransform), typeof(Image));
-        panel.layer = canvas.gameObject.layer;
-        var panelRect = (RectTransform)panel.transform;
-        panelRect.SetParent(canvas.transform, false);
-        panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0f, 1f);
-        panelRect.anchoredPosition = new Vector2(16f, -212f);
-        panelRect.sizeDelta = new Vector2(265f, 68f);
-        var background = panel.GetComponent<Image>();
-        background.color = new Color(0.09f, 0.15f, 0.19f, 0.92f);
-        background.raycastTarget = false;
-
         user.OnMainQuestChanged.Subscribe(_ => RefreshMainQuest(user)).AddTo(this);
         RefreshMainQuest(user);
     }
