@@ -25,12 +25,14 @@ public class EmployeeSpawner : MonoBehaviour
     [SerializeField] CheckoutStand checkoutStand;
 
     private readonly Dictionary<int, List<Employee>> dicEmployees = new Dictionary<int, List<Employee>>();
+    private ItemAssetManager itemAssetManager;
 
     private void Start()
     {
-        if( UserManager.Ins == null || employeePrefab == null || transSpawnPoint == null || pathFinding == null || pathFinding.gridManager == null )
+        itemAssetManager = FindObjectOfType<ItemAssetManager>();
+        if( UserManager.Ins == null || employeePrefab == null || transSpawnPoint == null || pathFinding == null || pathFinding.gridManager == null || itemAssetManager == null )
         {
-            Debug.LogError( "직원 생성 설정을 확인해주세요. UserManager, 직원 프리팹, 생성 위치, 직원 길찾기 및 GridManager가 필요합니다.", this );
+            Debug.LogError( "직원 생성 설정을 확인해주세요. UserManager, 직원 프리팹, 생성 위치, 직원 길찾기, GridManager 및 ItemAssetManager가 필요합니다.", this );
             enabled = false;
             return;
         }
@@ -99,6 +101,17 @@ public class EmployeeSpawner : MonoBehaviour
         }
 
         movement.InitData( pathFinding );
+
+        if( employee.TryGetComponent( out Inventory inventory ) == false )
+        {
+            Debug.LogError( $"직원 프리팹에 Inventory가 없습니다. EmployeeID: {employeeId}", this );
+            employee.gameObject.SetActive( false );
+            Destroy( employee.gameObject );
+            employee = null;
+            return false;
+        }
+
+        inventory.SetItemAssetManager( itemAssetManager );
 
         if( employee.InitData( employeeId ) == false )
         {
