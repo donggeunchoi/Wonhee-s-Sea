@@ -31,6 +31,11 @@ public class LoginManager : MonoBehaviour
     private bool isButtonBound = false;
 
     private int totalCount = 0;
+    const float DATA_LOAD_TIMEOUT = 45f;
+    float dataLoadStartedAt;
+    bool isRetryInitialization;
+    bool wasGoogleButtonActive;
+    string guestButtonLabel;
 
     private readonly HashSet<EGameData> loadedGameData = new HashSet<EGameData>();
 
@@ -38,6 +43,13 @@ public class LoginManager : MonoBehaviour
     {
         totalCount = BackendManager.RequiredGameData.Count;
         loadedGameData.Clear();
+        wasGoogleButtonActive = btAuthGoogle != null && btAuthGoogle.gameObject.activeSelf;
+        if( btAuthGuest != null )
+        {
+            var txTMP = btAuthGuest.GetComponentInChildren<TMP_Text>( true );
+            var txLegacy = btAuthGuest.GetComponentInChildren<Text>( true );
+            guestButtonLabel = txTMP != null ? txTMP.text : txLegacy != null ? txLegacy.text : string.Empty;
+        }
 
         SetLoadingMessage("백엔드 초기화 중...");
         SetAuthGroupActive(false);
@@ -78,13 +90,14 @@ public class LoginManager : MonoBehaviour
             isInitDone = false;
 
             Debug.LogError("[Login] Backend initialization failed.");
-            SetLoadingMessage("서버 초기화에 실패했습니다. 게임을 다시 실행해주세요.");
-            SetAuthGroupActive(false);
+            ShowRetry( StringID.BOOT_FAIL, true );
 
             return;
         }
 
         isInitDone = true;
+        isRetryInitialization = false;
+        ReflashRetryButton( false );
 
         Debug.Log("[Login] Backend initialization success.");
 
@@ -126,6 +139,29 @@ public class LoginManager : MonoBehaviour
     // 공통 로그인 요청
     private void TryLogin(bool isGoogle)
     {
+        if( isRetryInitialization )
+        {
+            isRetryInitialization = false;
+            SetAuthGroupActive( false );
+            SetLoadingMessage( UserManager.Ins.GetString( StringID.BOOT_INIT ) );
+            try
+            {
+                BackendManager.Ins.InitBackEnd();
+            }
+            catch( Exception exception )
+            {
+                Debug.LogError( "[Login] Initialization retry exception: " + exception );
+                ShowRetry( StringID.BOOT_FAIL, true );
+            }
+            return;
+        }
+
+        if( isDataLoadFailed && isLoginDone )
+        {
+            LoadGameData();
+            return;
+        }
+
         if (!isInitDone)
         {
             SetLoadingMessage("아직 초기화 중입니다...");
@@ -188,12 +224,18 @@ public class LoginManager : MonoBehaviour
         }
 
         isLoginDone = true;
+        LoadGameData();
+    }
 
+    void LoadGameData()
+    {
         isGameDataLoaded = false;
         isChartDataLoaded = false;
         isDataLoadFailed = false;
 
         loadedGameData.Clear();
+        dataLoadStartedAt = Time.realtimeSinceStartup;
+        ReflashRetryButton( false );
 
         SetAuthGroupActive(false);
         ReflashDataLoadingProgress();
@@ -207,9 +249,8 @@ public class LoginManager : MonoBehaviour
         }
         catch (Exception exception)
         {
-            isDataLoadFailed = true;
             Debug.LogError("[Login] Data loading exception: " + exception);
-            SetLoadingMessage("데이터 로딩 실행 중 오류가 발생했습니다.");
+            ShowRetry( StringID.DATA_LOAD_ERROR );
         }
     }
 
@@ -245,8 +286,7 @@ public class LoginManager : MonoBehaviour
         if( !isLoginDone || isSceneLoading || isDataLoadFailed )
             return;
 
-        isDataLoadFailed = true;
-        SetLoadingMessage( $"플레이어 데이터를 불러오지 못했습니다.\n({gameData}) 게임을 다시 실행해 주세요." );
+        ShowRetry( StringID.USERDATA_FAILED );
     }
 
     // 전체 차트 로드 결과
@@ -258,9 +298,8 @@ public class LoginManager : MonoBehaviour
         isChartDataLoaded = success;
         if (!success)
         {
-            isDataLoadFailed = true;
             Debug.LogError("[Login] Chart loading failed.");
-            SetLoadingMessage("차트 로드에 실패했습니다. 오류 로그를 확인해주세요.");
+            ShowRetry( StringID.CHART_FAILED );
             return;
         }
 
@@ -340,8 +379,40 @@ public class LoginManager : MonoBehaviour
             isSceneLoading = false;
 
             Debug.LogError("[Login] Scene loading failed: " + exception);
-            SetLoadingMessage("게임 씬 이동에 실패했습니다.");
+            ShowRetry( StringID.SCENE_FAILED );
         }
+    }
+
+    private void Update()
+    {
+        if( isLoginDone && isSceneLoading == false && isDataLoadFailed == false && ( isGameDataLoaded == false || isChartDataLoaded == false ) && Time.realtimeSinceStartup - dataLoadStartedAt >= DATA_LOAD_TIMEOUT )
+            ShowRetry( StringID.DATA_LOAD_ERROR );
+    }
+
+    void ShowRetry( int stringID, bool retryInitialization = false )
+    {
+        isRetryInitialization = retryInitialization;
+        isDataLoadFailed = retryInitialization == false;
+        SetLoadingMessage( UserManager.Ins.GetString( stringID ) );
+        ReflashRetryButton( true );
+        SetAuthGroupActive( true );
+    }
+
+    void ReflashRetryButton( bool isRetry )
+    {
+        if( btAuthGoogle != null )
+            btAuthGoogle.gameObject.SetActive( isRetry == false && wasGoogleButtonActive );
+
+        if( btAuthGuest == null )
+            return;
+
+        string label = isRetry ? UserManager.Ins.GetString( StringID.RETRY ) : guestButtonLabel;
+        var txTMP = btAuthGuest.GetComponentInChildren<TMP_Text>( true );
+        var txLegacy = btAuthGuest.GetComponentInChildren<Text>( true );
+        if( txTMP != null )
+            txTMP.text = label;
+        if( txLegacy != null )
+            txLegacy.text = label;
     }
 
     // 공통 로딩 메시지 출력

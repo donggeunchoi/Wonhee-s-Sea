@@ -94,6 +94,7 @@ public static class StringID
     public const int MISSING_SCENE = 95;
     public const int LOAD_DONE = 96;
     public const int SCENE_FAILED = 97;
+    public const int RETRY = 98;
     public const int QUEST_PROGRESS = 200;
     public const int LEVEL = 201;
     public const int OWNED_COUNT = 202;
@@ -272,7 +273,7 @@ public static class StringID
             case 80:
                 return language == ELanguage.English ? "Connecting to the server..." : language == ELanguage.Chinese ? "正在连接服务器…" : language == ELanguage.Japanese ? "サーバーに接続中…" : "백엔드 초기화 중...";
             case 81:
-                return language == ELanguage.English ? "Could not connect. Please restart the game." : language == ELanguage.Chinese ? "连接服务器失败，请重新启动游戏。" : language == ELanguage.Japanese ? "接続に失敗しました。ゲームを再起動してください。" : "서버 초기화에 실패했습니다. 게임을 다시 실행해주세요.";
+                return language == ELanguage.English ? "Could not connect. Please try again." : language == ELanguage.Chinese ? "连接服务器失败，请重试。" : language == ELanguage.Japanese ? "接続に失敗しました。もう一度お試しください。" : "서버에 연결하지 못했습니다. 다시 시도해주세요.";
             case 82:
                 return language == ELanguage.English ? "Still connecting..." : language == ELanguage.Chinese ? "仍在初始化…" : language == ELanguage.Japanese ? "初期化中です…" : "아직 초기화 중입니다...";
             case 83:
@@ -287,10 +288,12 @@ public static class StringID
                 return language == ELanguage.English ? "Login failed. Please try again." : language == ELanguage.Chinese ? "登录失败，请重试。" : language == ELanguage.Japanese ? "ログインに失敗しました。もう一度お試しください。" : "로그인에 실패했습니다. 다시 시도해주세요.";
             case 88:
                 return language == ELanguage.English ? "Could not load game data." : language == ELanguage.Chinese ? "加载游戏数据时发生错误。" : language == ELanguage.Japanese ? "ゲームデータの読み込み中にエラーが発生しました。" : "데이터 로딩 실행 중 오류가 발생했습니다.";
+            case 98:
+                return language == ELanguage.English ? "Retry" : language == ELanguage.Chinese ? "重试" : language == ELanguage.Japanese ? "再試行" : "다시 시도";
             case 89:
-                return language == ELanguage.English ? "Could not load player data.\nPlease restart the game." : language == ELanguage.Chinese ? "无法加载玩家数据。\n请重新启动游戏。" : language == ELanguage.Japanese ? "プレイヤーデータを読み込めません。\nゲームを再起動してください。" : "플레이어 데이터를 불러오지 못했습니다.\n게임을 다시 실행해 주세요.";
+                return language == ELanguage.English ? "Could not load player data.\nPlease try again." : language == ELanguage.Chinese ? "无法加载玩家数据。\n请重试。" : language == ELanguage.Japanese ? "プレイヤーデータを読み込めません。\nもう一度お試しください。" : "플레이어 데이터를 불러오지 못했습니다.\n다시 시도해주세요.";
             case 90:
-                return language == ELanguage.English ? "Could not load game settings. Please restart." : language == ELanguage.Chinese ? "无法加载游戏设置，请重新启动游戏。" : language == ELanguage.Japanese ? "ゲーム設定を読み込めません。再起動してください。" : "게임 설정을 불러오지 못했습니다. 다시 실행해 주세요.";
+                return language == ELanguage.English ? "Could not load game settings. Please try again." : language == ELanguage.Chinese ? "无法加载游戏设置，请重试。" : language == ELanguage.Japanese ? "ゲーム設定を読み込めません。もう一度お試しください。" : "게임 설정을 불러오지 못했습니다. 다시 시도해주세요.";
             case 91:
                 return language == ELanguage.English ? "Loading player data ({0}/{1})" : language == ELanguage.Chinese ? "正在加载玩家数据（{0}/{1}）" : language == ELanguage.Japanese ? "プレイヤーデータを読み込み中（{0}/{1}）" : "플레이어 데이터 불러오는 중 ({0}/{1})";
             case 92:

@@ -18,6 +18,11 @@ public class BackendManager : Singleton<BackendManager>
     bool saveInProgress;
     bool saveRequested;
     float retrySaveAt;
+    int gameDataLoadVersion;
+    readonly HashSet<EGameData> loadedGameData = new HashSet<EGameData>();
+    public bool IsGameDataReady => loadedGameData.Count == RequiredGameData.Count;
+    public bool IsSaving => saveInProgress || saveRequested;
+    public string LastSaveError { get; private set; } = "";
    
     [Header("뒤끝 차트 고정 데이터")]
     public List<FishData> fishDatas = new List<FishData>();
@@ -422,6 +427,8 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     public void LoadAll()
     {
+        gameDataLoadVersion++;
+        loadedGameData.Clear();
         foreach( EGameData e in RequiredGameData )
             Load(e);
     }
@@ -435,16 +442,27 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             return;
         }
 
+        int loadVersion = gameDataLoadVersion;
         SendQueue.Enqueue(Backend.GameData.GetMyData, eGameData.ToString(), new Where(), 1, bro =>
         {
-            if (!bro.IsSuccess())
+            if( loadVersion != gameDataLoadVersion )
+                return;
+
+            if( bro == null || !bro.IsSuccess() )
             {
                 Debug.LogError($"[Backend] GetMyData fail: {eGameData} / {bro}");
                 OnLoadGameDataFailed.OnNext( eGameData );
                 return;
             }
 
-            JsonData rows = bro.GetFlattenJSON()["rows"];
+            JsonData response = bro.GetFlattenJSON();
+            if( response == null || response.IsObject == false || response.ContainsKey( "rows" ) == false || response[ "rows" ] == null || response[ "rows" ].IsArray == false )
+            {
+                Debug.LogError( $"[Backend] Game data response has no valid rows. Table: {eGameData}" );
+                OnLoadGameDataFailed.OnNext( eGameData );
+                return;
+            }
+            JsonData rows = response[ "rows" ];
 
             if (rows.Count <= 0)
             {
@@ -459,7 +477,10 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
                 var insertParam = GetParamGameData(eGameData);
                 SendQueue.Enqueue(Backend.GameData.Insert, eGameData.ToString(), insertParam, insertCallback =>
                 {
-                    if (!insertCallback.IsSuccess())
+                    if( loadVersion != gameDataLoadVersion )
+                        return;
+
+                    if( insertCallback == null || !insertCallback.IsSuccess() )
                     {
                         Debug.LogError($"[Backend] Insert fail: {eGameData} / {insertCallback}");
                         OnLoadGameDataFailed.OnNext( eGameData );
@@ -471,6 +492,13 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
                     Debug.Log($"[Backend] Insert Done: {eGameData}");
                 });
 
+                return;
+            }
+
+            if( rows[ 0 ] == null || rows[ 0 ].IsObject == false )
+            {
+                Debug.LogError( $"[Backend] Game data row is invalid. Table: {eGameData}" );
+                OnLoadGameDataFailed.OnNext( eGameData );
                 return;
             }
 
@@ -537,6 +565,12 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     public void SaveData()
     {
+        if( IsBackendLoggedIn == false || IsGameDataReady == false )
+        {
+            saveRequested = true;
+            return;
+        }
+
         if (saveInProgress || Time.realtimeSinceStartup < retrySaveAt)
         {
             saveRequested = true;
@@ -545,6 +579,11 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
         saveRequested = false;
         var user = UserManager.Ins;
+        if( user == null || user.userInfo == null || user.equipInfo == null || user.buildingInfo == null || user.dungeonInfo == null )
+        {
+            OnSaveFailed( "[Backend] 저장할 사용자 데이터가 준비되지 않았습니다." );
+            return;
+        }
         user.CaptureBuildingInfo();
         var transactions = new List<TransactionValue>();
         var acknowledge = new List<Action>();
@@ -586,25 +625,40 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             return;
 
         saveInProgress = true;
-        SendQueue.Enqueue(Backend.GameData.TransactionWriteV2, transactions, callback =>
+        try
         {
-            saveInProgress = false;
-            if (!callback.IsSuccess())
+            SendQueue.Enqueue(Backend.GameData.TransactionWriteV2, transactions, callback =>
             {
-                Debug.LogError("[Backend] Save(TransactionWriteV2) fail: " + callback);
-                retrySaveAt = Time.realtimeSinceStartup + 3f;
-                saveRequested = true;
-                return;
-            }
+                saveInProgress = false;
+                if( callback == null || callback.IsSuccess() == false )
+                {
+                    OnSaveFailed( "[Backend] Save(TransactionWriteV2) fail: " + callback );
+                    return;
+                }
 
-            foreach (var markSaved in acknowledge)
-                markSaved();
-        });
+                LastSaveError = "";
+                foreach( var markSaved in acknowledge )
+                    markSaved();
+            });
+        }
+        catch( Exception exception )
+        {
+            OnSaveFailed( "[Backend] Save request exception: " + exception );
+        }
+    }
+
+    void OnSaveFailed( string message )
+    {
+        saveInProgress = false;
+        LastSaveError = message;
+        retrySaveAt = Time.realtimeSinceStartup + 3f;
+        saveRequested = true;
+        Debug.LogError( message );
     }
 
     private void Update()
     {
-        if (saveRequested && IsBackendLoggedIn && !saveInProgress &&
+        if (saveRequested && IsBackendLoggedIn && IsGameDataReady && !saveInProgress &&
             Time.realtimeSinceStartup >= retrySaveAt)
             SaveData();
     }
@@ -629,6 +683,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
                 savedBuildingInfo = Newtonsoft.Json.JsonConvert.SerializeObject(UserManager.Ins.buildingInfo);
                 break;
         }
+        loadedGameData.Add( eGameData );
     }
 
     private Param GetParamGameData(EGameData eGameData)

@@ -119,6 +119,21 @@ public static class ProjectQualityChecks
         string[] required;
         switch( component.GetType().Name )
         {
+            case "LoginManager":
+                required = new[] { "objAuthGroup", "btAuthGuest" };
+                var loadingText = serialized.FindProperty( "txLoading" );
+                var loadingTMP = serialized.FindProperty( "txLoad" );
+                if( loadingText?.objectReferenceValue == null && loadingTMP?.objectReferenceValue == null )
+                    Fail( path + ": 로그인 진행 상황 텍스트 미할당" );
+
+                string nextScene = serialized.FindProperty( "nextSceneName" )?.stringValue;
+                bool hasNextScene = false;
+                foreach( var scene in EditorBuildSettings.scenes )
+                    hasNextScene |= scene.enabled && Path.GetFileNameWithoutExtension( scene.path ) == nextScene;
+
+                if( string.IsNullOrEmpty( nextScene ) || hasNextScene == false )
+                    Fail( path + ": 로그인 대상 씬이 빌드 설정에 없습니다. Scene: " + nextScene );
+                break;
             case "UIManager":
                 required = new[] { "txGold", "imgGold", "txDia", "imgDia", "txEnchant", "imgEnchant", "txLevel", "txRating", "storePopup", "popupBoxSetting", "txQuest" };
                 break;
