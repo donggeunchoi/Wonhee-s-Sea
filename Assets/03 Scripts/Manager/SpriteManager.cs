@@ -17,11 +17,19 @@ public class SpriteManager : Singleton<SpriteManager>
     Sprite enchantIcon;
 
     string iconPath = "Art/";
+    ItemAssetManager itemAssetManager;
 
    public Sprite GetIcon(string _id,EStoreType _storeType )
     {
         switch (_storeType)
         {
+            case EStoreType.Ingredient:
+            {
+                if( itemAssetManager == null )
+                    itemAssetManager = FindObjectOfType<ItemAssetManager>();
+
+                return itemAssetManager != null ? itemAssetManager.GetIcon( _id ) : null;
+            }
             case EStoreType.Equipment:
             {
                     return Resources.Load<Sprite>($"{iconPath}Weapon/WP{_id}");

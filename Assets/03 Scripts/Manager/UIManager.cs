@@ -57,6 +57,11 @@ public class UIManager : Singleton<UIManager>
 
     private void Start()
     {
+        UserManager.Ins.OnLanguageChanged.Subscribe( _ =>
+        {
+            ReflashLanguage();
+        } ).AddTo( this );
+
         if (gameObject.scene.name != "TownScene_Stage1")
             return;
 
@@ -69,15 +74,18 @@ public class UIManager : Singleton<UIManager>
 
     private void RefreshMainQuest(UserManager user)
     {
+        if( txQuest == null )
+            return;
+
         var quest = user.ActiveMainQuest;
         if (quest == null)
         {
-            txQuest.text = "메인 퀘스트 완료";
+            txQuest.text = user.IsMainQuestReady ? "메인 퀘스트 완료" : string.Empty;
             return;
         }
 
-        double progress = System.Math.Min(quest.Target, user.GetMainQuestProgress(quest));
-        txQuest.text = $"{quest.Label}\n{progress:0} / {quest.Target}";
+        double progress = System.Math.Min( quest.Value, user.GetMainQuestProgress( quest ) );
+        txQuest.text = string.Format( "{0} : {1:0} / {2}", user.GetMainQuestLabel( quest ), progress, quest.Value );
     }
 
     void InitData()
@@ -116,7 +124,29 @@ public class UIManager : Singleton<UIManager>
     public void OnClickSetting()
     {
         if( popupBoxSetting != null )
+        {
             popupBoxSetting.SetActive( true );
+            if( popupBoxSetting.TryGetComponent( out PopupBoxSetting setting ) )
+                setting.InitLanguageButtons( this );
+        }
+    }
+
+    public void OnClickLanguage( int languageIndex )
+    {
+        if( languageIndex < ( int ) ELanguage.Korean || languageIndex > ( int ) ELanguage.Japanese )
+            return;
+
+        UserManager.Ins.SetLanguage( ( ELanguage ) languageIndex );
+        ReflashLanguage();
+    }
+
+    void ReflashLanguage()
+    {
+        if( popupBoxSetting != null && popupBoxSetting.TryGetComponent( out PopupBoxSetting setting ) )
+            setting.ReflashLanguage( UserManager.Ins.currentLanguage );
+
+        if( gameObject.scene.name == "TownScene_Stage1" )
+            RefreshMainQuest( UserManager.Ins );
     }
 
     public void OnClickCloseSetting()

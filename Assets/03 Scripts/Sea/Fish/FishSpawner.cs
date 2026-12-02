@@ -54,7 +54,7 @@ public class FishSpawner : MonoBehaviour
         var user = UserManager.Ins;
         var allowedIds = user?.dungeonSpawnFishIds;
         var quest = user?.ActiveMainQuest;
-        int questFishId = quest?.Goal == MainQuestGoal.CatchFish ? quest.ItemId : 0;
+        int questFishId = quest != null && ( quest.CollectionType1 == ( int ) ECollectionType.DungeonFishCaught || quest.CollectionType1 == ( int ) ECollectionType.Fish ) ? quest.CollectionType2 : 0;
         var registeredIds = new HashSet<int>();
 
         foreach (FishRoot prefab in _fishPrefabs)

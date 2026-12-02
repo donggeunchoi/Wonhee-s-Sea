@@ -36,7 +36,7 @@ public class LoginManager : MonoBehaviour
 
     private void Start()
     {
-        totalCount = Enum.GetValues(typeof(EGameData)).Length;
+        totalCount = BackendManager.RequiredGameData.Count;
         loadedGameData.Clear();
 
         SetLoadingMessage("백엔드 초기화 중...");

@@ -9,6 +9,7 @@ using UnityEngine;
 
 public class BackendManager : Singleton<BackendManager>
 {
+    public static IReadOnlyList<EGameData> RequiredGameData { get; } = Array.AsReadOnly( new[] { EGameData.UserInfo, EGameData.DungeonInfo, EGameData.BuildingInfo, EGameData.EquipInfo } );
     PuserInfo userInfo = new PuserInfo();
     PDungeonInfo dungeonInfo = new PDungeonInfo();
     PEquipInfo equipInfo = new PEquipInfo();
@@ -56,6 +57,7 @@ public class BackendManager : Singleton<BackendManager>
     [SerializeField] private string storeDataId = "";
     [SerializeField] string employeeRouteDataID = "";
     [SerializeField] string questDataId = "";
+    [SerializeField] string stringChartFileId = "";
 
     public Subject<bool> OnChangedLoginGoogle = new Subject<bool>();
 
@@ -420,12 +422,19 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
     public void LoadAll()
     {
-        foreach (EGameData e in Enum.GetValues(typeof(EGameData)))
+        foreach( EGameData e in RequiredGameData )
             Load(e);
     }
 
     public void Load(EGameData eGameData)
     {
+        if( eGameData == EGameData.TownInfo )
+        {
+            Debug.LogError( "[Backend] 사용하지 않는 TownInfo 테이블 요청입니다. 경영 데이터는 BuildingInfo를 사용합니다." );
+            OnLoadGameDataFailed.OnNext( eGameData );
+            return;
+        }
+
         SendQueue.Enqueue(Backend.GameData.GetMyData, eGameData.ToString(), new Where(), 1, bro =>
         {
             if (!bro.IsSuccess())
@@ -631,8 +640,6 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
 
             case EGameData.DungeonInfo:
                 return UserManager.Ins.dungeonInfo.FormatJsonData();
-            case EGameData.TownInfo:
-                return UserManager.Ins.dungeonInfo.FormatJsonData();
             case EGameData.BuildingInfo:
                 return UserManager.Ins.buildingInfo.FormatJsonData();
 
@@ -661,6 +668,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
         isSuccess &= LoadStoreDataChart();
         isSuccess &= LoadEmployeeRouteDataChart();
         isSuccess &= LoadQuestDataChar();
+        isSuccess &= LoadStringChart();
         OnLoadAllChartData.OnNext(isSuccess);
     }
 
@@ -942,6 +950,7 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             data.QuestID = GetInt(row, "QuestID");
             data.CollectionType1 = GetInt(row, "CollectionType1");
             data.CollectionType2 = GetInt(row, "CollectionType2");
+            data.CollectionType3 = GetInt( row, "CollectionType3", 0 );
             data.Value = GetInt(row, "Value");
             data.InVaccum = GetInt(row, "InVaccum");
             data.RewardType1 = GetInt(row, "RewardType1");
@@ -949,9 +958,81 @@ TheBackend.ToolKit.GoogleLogin.Android.GoogleLogin(true, (bool success, string e
             data.RewardCount = GetInt(row, "RewardCount");
             questDatas.Add(data);
         }
-        JsonManager.Ins.SetJson<EmployeeRouteData>(employeeRouteDatas);
-        Debug.Log($"[Backend] DisplayStand chart load success : {employeeRouteDatas.Count}");
+        if( UserManager.Ins.LoadMainQuestData( questDatas ) == false )
+            return false;
+
+        JsonManager.Ins.SetJson<QuestData>( questDatas );
+        Debug.Log( $"[Backend] QuestData chart load success : {questDatas.Count}" );
         return true;
+    }
+
+    bool LoadStringChart()
+    {
+        if( string.IsNullOrEmpty( stringChartFileId ) )
+            return true;
+
+        JsonData rows = GetChartRows( stringChartFileId, "stringJson" );
+        if( rows == null )
+            return false;
+
+        List<stringJson> stringDatas = new List<stringJson>();
+        for( int i = 0; i < rows.Count; i++ )
+        {
+            JsonData row = rows[ i ];
+            stringJson data = new stringJson()
+            {
+                stringID = GetInt( row, "stringID" ),
+                KR = GetStringChartValue( row, "KR", "korean", "한국어" ),
+                EN = GetStringChartValue( row, "EN", "english", "영어" ),
+                CH = GetStringChartValue( row, "CH", "chinese", "중국어" ),
+                JP = GetStringChartValue( row, "JP", "japanese", "일본어" )
+            };
+
+            if( string.IsNullOrWhiteSpace( data.KR ) )
+            {
+                List<string> columns = new List<string>();
+                if( row != null && row.IsObject )
+                {
+                    foreach( string column in row.Keys )
+                    {
+                        columns.Add( column );
+                    }
+                }
+                Debug.LogError( $"[Backend] stringJson 필수 KR 값이 없거나 비어 있습니다. FileID: {stringChartFileId}, StringID: {data.stringID}, Columns: {string.Join( ", ", columns )}. 뒤끝에서 적용한 차트 파일과 stringChartFileId를 확인해주세요." );
+                return false;
+            }
+
+            stringDatas.Add( data );
+        }
+
+        if( UserManager.Ins.LoadStringData( stringDatas ) == false )
+            return false;
+
+        JsonManager.Ins.SetJson<stringJson>( stringDatas );
+        return true;
+    }
+
+    private static string GetStringChartValue( JsonData row, string column, string legacyColumn, string legacyKoreanColumn )
+    {
+        if( row == null || row.IsObject == false )
+            return "";
+
+        // 현재 열을 우선하며, 열 이름 변경 전 업로드된 차트도 읽는다.
+        string[] candidates = { column, legacyColumn, legacyKoreanColumn };
+        foreach( string candidate in candidates )
+        {
+            if( row.ContainsKey( candidate ) )
+                return row[ candidate ]?.ToString() ?? "";
+
+            foreach( string key in row.Keys )
+            {
+                string normalizedKey = key.Trim().TrimStart( '\uFEFF' );
+                if( string.Equals( normalizedKey, candidate, StringComparison.OrdinalIgnoreCase ) )
+                    return row[ key ]?.ToString() ?? "";
+            }
+        }
+
+        return "";
     }
 
     private JsonData GetChartRows(string chartFileId, string chartName)

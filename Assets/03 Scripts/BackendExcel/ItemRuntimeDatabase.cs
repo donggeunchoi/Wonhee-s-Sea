@@ -22,6 +22,26 @@ public class ItemRuntimeDatabase : MonoBehaviour
 
     public bool IsLoaded => itemDataDic != null && itemDataDic.Count > 0;
 
+    private void Start()
+    {
+        InitData();
+    }
+
+    bool InitData()
+    {
+        if( IsLoaded )
+            return true;
+
+        if( JsonManager.Ins == null || UserManager.Ins == null || UserManager.Ins.userInfo == null )
+            return false;
+
+        var items = JsonManager.Ins.GetJson<ItemDataTable>();
+        if( items == null || items.Count == 0 )
+            return false;
+
+        SetItems( items );
+        return IsLoaded;
+    }
 
     public void SetItems(List<ItemDataTable> items)
     {
@@ -73,7 +93,7 @@ public class ItemRuntimeDatabase : MonoBehaviour
         if (string.IsNullOrEmpty(itemId))
             return null;
 
-        if (itemDataDic == null)
+        if( InitData() == false )
             return null;
 
         if (itemDataDic.TryGetValue(itemId, out ItemRuntimeData data))

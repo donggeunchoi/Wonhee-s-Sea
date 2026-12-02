@@ -46,6 +46,9 @@ public class PopupBoxShop : MonoBehaviour
 
     List<StoreData> storeDatas = new List<StoreData>();
     List<ShopItemContent> shopItemContents = new List<ShopItemContent>();
+    StoreData selectedStore;
+    ItemDataTable selectedItem;
+    Sprite selectedIcon;
 
     private void Awake()
     {
@@ -62,6 +65,13 @@ public class PopupBoxShop : MonoBehaviour
         {
             InitData(currentType);
         }).AddTo(this);
+
+        UserManager.Ins.OnLanguageChanged.Subscribe( _ =>
+        {
+            InitData( currentType );
+            if( selectedStore != null && selectedItem != null && itemInfoPrefab != null && itemInfoPrefab.gameObject.activeSelf )
+                ShowItemInfo( selectedStore, selectedItem, selectedIcon );
+        } ).AddTo( this );
     }
 
     private void OnEnable()
@@ -71,17 +81,26 @@ public class PopupBoxShop : MonoBehaviour
 
     private void OnDisable()
     {
+        selectedStore = null;
+        selectedItem = null;
+        selectedIcon = null;
         if(itemInfoPrefab != null )
             itemInfoPrefab.OnClickClose();
     }
 
     void ShowItemInfo( StoreData storeData, ItemDataTable itemTable, Sprite icon )
     {
+        if( storeData == null || itemTable == null || itemInfoPrefab == null || UserManager.Ins == null )
+            return;
+
+        selectedStore = storeData;
+        selectedItem = itemTable;
+        selectedIcon = icon;
         var data = new ItemInfoPopupData
         {
             id = itemTable.itemId,
             icon = icon,
-            name = itemTable.name,
+            name = UserManager.Ins.GetItemName( itemTable.itemId, itemTable.name ),
             hasOwnedCount = false
         };
 
@@ -108,7 +127,8 @@ public class PopupBoxShop : MonoBehaviour
             data.hasUpgrade = level < int.MaxValue;
             data.level = level;
             data.upgradeCost = cost >= 0 ? cost.ToString( "N0" ) : string.Empty;
-            data.canUpgrade = cost >= 0 && userManager.userInfo != null && userManager.userInfo.gold >= cost;
+            data.upgradeCostIcon = SpriteManager.Ins.OnGetSprite( EItemType.Enchant );
+            data.canUpgrade = userManager.CanUpgradeWeapon( itemTable.itemId, cost );
             onUpgrade = ( itemID, count ) => OnUpgrade( storeData, itemTable, icon, itemID, count );
         }
 
@@ -127,7 +147,10 @@ public class PopupBoxShop : MonoBehaviour
             return;
 
         if( userManager.TryUpgradeWeapon( itemID, storeData.sellCost ) )
+        {
             backendManager.SaveData();
+            userManager.OnResources.OnNext( true );
+        }
 
         ShowItemInfo( storeData, itemTable, icon );
     }

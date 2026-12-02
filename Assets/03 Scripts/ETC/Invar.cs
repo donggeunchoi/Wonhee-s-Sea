@@ -12,6 +12,7 @@ public class PBuildingCraft
     public string ItemId;
     public int Count;
     public float RemainingSeconds;
+    public float CarrySeconds;
 }
 
 [Serializable]
@@ -76,6 +77,8 @@ public class PuserInfo
     public bool HasDungeonFish;
     public int MainQuestStep;
     public double MainQuestBaseline;
+    public int MainQuestID;
+    public int LastCompletedQuestID;
 
     //던전과 경영에서 공통으로 사용하는 정보
     public Dictionary<string,int> fishContainer = new Dictionary<string, int>();
@@ -233,6 +236,7 @@ public class PuserInfo
         if(currentStage != other.currentStage) return true;
         if (HasDungeonFish != other.HasDungeonFish) return true;
         if (MainQuestStep != other.MainQuestStep || MainQuestBaseline != other.MainQuestBaseline) return true;
+        if( MainQuestID != other.MainQuestID || LastCompletedQuestID != other.LastCompletedQuestID ) return true;
         if ((CollectionCounts == null) != (other.CollectionCounts == null)) return true;
         if (CollectionCounts != null)
         {
@@ -314,6 +318,8 @@ public class PuserInfo
         p.Add(nameof(HasDungeonFish), HasDungeonFish);
         p.Add(nameof(MainQuestStep), MainQuestStep);
         p.Add(nameof(MainQuestBaseline), MainQuestBaseline);
+        p.Add( nameof( MainQuestID ), MainQuestID );
+        p.Add( nameof( LastCompletedQuestID ), LastCompletedQuestID );
         p.Add( "ingredientContainer", ingredientContainer );
 
         return p;

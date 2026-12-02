@@ -6,6 +6,7 @@
 
 # Local generated deliverables and authoring dependencies
 /outputs/
+/QualityResults/
 node_modules/
 
 /[Ll]ibrary/
