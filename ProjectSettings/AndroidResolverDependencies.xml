@@ -1,6 +1,23 @@
 <dependencies>
   <packages>
+    <package>androidx.activity:activity:1.1.0</package>
+    <package>androidx.arch.core:core-runtime:2.0.0</package>
+    <package>androidx.core:core:1.2.0</package>
+    <package>androidx.fragment:fragment:1.0.0</package>
+    <package>androidx.lifecycle:lifecycle-livedata:2.0.0</package>
+    <package>androidx.lifecycle:lifecycle-livedata-core:2.0.0</package>
+    <package>androidx.lifecycle:lifecycle-runtime:2.0.0</package>
+    <package>androidx.lifecycle:lifecycle-viewmodel:2.0.0</package>
+    <package>androidx.lifecycle:lifecycle-viewmodel-savedstate:1.0.0</package>
+    <package>androidx.loader:loader:1.0.0</package>
+    <package>androidx.localbroadcastmanager:localbroadcastmanager:1.0.0</package>
+    <package>androidx.savedstate:savedstate:1.0.0</package>
+    <package>androidx.viewpager:viewpager:1.0.0</package>
     <package>com.google.android.gms:play-services-auth:19.0.0</package>
+    <package>com.google.android.gms:play-services-auth-base:17.0.0</package>
+    <package>com.google.android.gms:play-services-base:17.6.0</package>
+    <package>com.google.android.gms:play-services-basement:17.6.0</package>
+    <package>com.google.android.gms:play-services-tasks:17.2.1</package>
   </packages>
   <files />
   <settings>

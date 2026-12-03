@@ -5,7 +5,23 @@ FirebaseAuth iOS and Android Dependencies.
 
 <dependencies>
   <androidPackages>
-    <androidPackage spec="com.google.android.gms:play-services-auth:19.0.0">
-  </androidPackage>
+    <androidPackage spec="androidx.activity:activity:1.1.0" />
+    <androidPackage spec="androidx.arch.core:core-runtime:2.0.0" />
+    <androidPackage spec="androidx.core:core:1.2.0" />
+    <androidPackage spec="androidx.fragment:fragment:1.0.0" />
+    <androidPackage spec="androidx.lifecycle:lifecycle-livedata:2.0.0" />
+    <androidPackage spec="androidx.lifecycle:lifecycle-livedata-core:2.0.0" />
+    <androidPackage spec="androidx.lifecycle:lifecycle-runtime:2.0.0" />
+    <androidPackage spec="androidx.lifecycle:lifecycle-viewmodel:2.0.0" />
+    <androidPackage spec="androidx.lifecycle:lifecycle-viewmodel-savedstate:1.0.0" />
+    <androidPackage spec="androidx.loader:loader:1.0.0" />
+    <androidPackage spec="androidx.localbroadcastmanager:localbroadcastmanager:1.0.0" />
+    <androidPackage spec="androidx.savedstate:savedstate:1.0.0" />
+    <androidPackage spec="androidx.viewpager:viewpager:1.0.0" />
+    <androidPackage spec="com.google.android.gms:play-services-auth:19.0.0" />
+    <androidPackage spec="com.google.android.gms:play-services-auth-base:17.0.0" />
+    <androidPackage spec="com.google.android.gms:play-services-base:17.6.0" />
+    <androidPackage spec="com.google.android.gms:play-services-basement:17.6.0" />
+    <androidPackage spec="com.google.android.gms:play-services-tasks:17.2.1" />
   </androidPackages>
 </dependencies>
