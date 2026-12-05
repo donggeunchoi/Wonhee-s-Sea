@@ -7,6 +7,15 @@ public class PlayerInputHandler : MonoBehaviour
 
     public Vector2 Move { get; private set; }
 
+#if ENABLE_LEGACY_INPUT_MANAGER && !UNITY_EDITOR
+    private bool _isDungeonPlayer;
+
+    private void Awake()
+    {
+        _isDungeonPlayer = TryGetComponent<DungeonCombatInput>( out _ );
+    }
+#endif
+
     private void Update()
     {
         Move = ReadMoveInput();
@@ -16,17 +25,20 @@ public class PlayerInputHandler : MonoBehaviour
     {
         if (!isActiveAndEnabled) return Vector2.zero;
 
-        Vector2 keyboard = Vector2.zero;
-
-        if (_useKeyboardForDebug)
+#if ENABLE_LEGACY_INPUT_MANAGER
+#if UNITY_EDITOR
+        if( _useKeyboardForDebug )
+#else
+        if( _useKeyboardForDebug && !_isDungeonPlayer )
+#endif
         {
-            keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
-            keyboard = Vector2.ClampMagnitude(keyboard, 1f);
+            var keyboard = new Vector2( Input.GetAxisRaw( "Horizontal" ), Input.GetAxisRaw( "Vertical" ) );
+            if( keyboard.sqrMagnitude > 0.0001f )
+                return Vector2.ClampMagnitude( keyboard, 1f );
         }
+#endif
 
-        return keyboard.sqrMagnitude > 0.0001f
-            ? keyboard
-            : (_moveJoystick != null ? _moveJoystick.Direction : Vector2.zero);
+        return _moveJoystick != null ? _moveJoystick.Direction : Vector2.zero;
     }
 
     private void OnDisable()
