@@ -20,7 +20,7 @@ public class PopupBoxSetting : MonoBehaviour
         public RectTransform rectContent;
     }
 
-    const string BGM_VOLUME_KEY = "Settings.BgmVolume";
+    const string BGM_VOLUME_KEY = BackgroundMusic.VOLUME_KEY;
     const string SFX_VOLUME_KEY = "Settings.SfxVolume";
     const string FRAME_RATE_KEY = "Settings.FrameRate";
     const int DEFAULT_FRAME_RATE = 60;
@@ -298,6 +298,12 @@ public class PopupBoxSetting : MonoBehaviour
 
     void ApplyVolume( string mixerParameter, float volume )
     {
+        if( mixerParameter == "BGMVolume" )
+        {
+            BackgroundMusic.ReflashVolume();
+            return;
+        }
+
         if( audioMixer != null )
             audioMixer.SetFloat( mixerParameter, 20f * Mathf.Log10( Mathf.Max( 0.0001f, volume ) ) );
     }

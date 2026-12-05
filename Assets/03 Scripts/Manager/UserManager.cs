@@ -445,9 +445,52 @@ public class UserManager : Singleton<UserManager>
                     return false;
                 userInfo.enchant += quest.RewardCount;
                 return true;
+            case EItemType.Weapon:
+            case EItemType.Skin:
+            {
+                if( equipInfo == null || JsonManager.Ins == null || IsValidMainQuestReward( quest ) == false )
+                    return false;
+
+                EItemType itemType = ( EItemType ) quest.RewardType1;
+                bool isOwned = itemType == EItemType.Weapon ? equipInfo.TryGetWeaponLevel( quest.RewardType2, out _ ) : equipInfo.SkinEquipData != null && equipInfo.SkinEquipData.Contains( quest.RewardType2 );
+                if( isOwned )
+                    return TryGiveDuplicateMainQuestReward( quest );
+
+                return AddItem( itemType, quest.RewardType2, quest.RewardCount );
+            }
             default:
                 return AddItem( ( EItemType ) quest.RewardType1, quest.RewardType2, quest.RewardCount );
         }
+    }
+
+    bool TryGiveDuplicateMainQuestReward( QuestData quest )
+    {
+        EStoreType storeType = ( EItemType ) quest.RewardType1 == EItemType.Weapon ? EStoreType.Equipment : EStoreType.Skin;
+        var stores = JsonManager.Ins.GetJson<StoreData>();
+        int gold = -1;
+        if( stores != null )
+        {
+            foreach( var store in stores )
+            {
+                if( store == null || store.targetId != quest.RewardType2 || store.storeType != ( int ) storeType )
+                    continue;
+
+                if( store.sellCost < 0 || ( gold >= 0 && gold != store.sellCost ) )
+                {
+                    Debug.LogError( $"중복 퀘스트 보상의 상점 가격이 올바르지 않습니다. QuestID:{quest.QuestID}, ItemID:{quest.RewardType2}, StoreID:{store.storeId}" );
+                    return false;
+                }
+                gold = store.sellCost;
+            }
+        }
+
+        if( gold < 0 )
+        {
+            Debug.LogError( $"중복 퀘스트 보상의 상점 가격이 없습니다. QuestID:{quest.QuestID}, ItemID:{quest.RewardType2}" );
+            return false;
+        }
+
+        return gold == 0 || TryAddGold( gold );
     }
 
     internal void AdvanceMainQuest( bool saveData = false )
@@ -593,11 +636,17 @@ public class UserManager : Singleton<UserManager>
 
     public void AddGold(int amount)
     {
-        if (amount <= 0 || userInfo.gold > int.MaxValue - amount)
-            return;
+        TryAddGold( amount );
+    }
+
+    public bool TryAddGold( int amount )
+    {
+        if( userInfo == null || amount <= 0 || userInfo.gold > int.MaxValue - amount )
+            return false;
 
         userInfo.AddGold(amount);
         RecordCollection(ECollectionType.Gold, amount);
+        return true;
     }
 
     public void AddDia(int amount)
@@ -672,12 +721,13 @@ public class UserManager : Singleton<UserManager>
     internal bool TryUnlockStand(StandData stand, List<StandRecipeInputData> inputs, bool useSecondInput)
     {
         var backend = BackendManager.Ins;
-        if (backend == null || stand == null || IsStandUnlocked(stand.standId) ||
-            !MeetsStandRequirements(inputs, useSecondInput) || !ConsumeGood(EGoodType.Gold, stand.cost))
+        if( backend == null || stand == null || stand.standId <= 0 || stand.cost < 0 || IsStandUnlocked( stand.standId ) || userInfo == null || userInfo.gold < stand.cost )
             return false;
 
         buildingInfo.UnlockedStands ??= new Dictionary<string, int>();
         buildingInfo.UnlockedStands[PBuildingInfo.GetKey(stand.standId)] = 1;
+        // 이벤트에서 같은 매대를 다시 구매하지 못하도록 상태와 비용을 먼저 반영한다.
+        userInfo.gold -= stand.cost;
         RecordCollection( ECollectionType.UnlockStand, 1, stand.standId );
         RecordCollection( ECollectionType.UnlockStand, 1 );
         AdvanceMainQuest();
@@ -772,25 +822,7 @@ public class UserManager : Singleton<UserManager>
         var items = JsonManager.Ins?.GetJson<ItemDataTable>();
         var employee = items?.Find( item => item != null && item.itemId == itemID &&
             item.itemType1 == ( int ) EItemType.Employee );
-        if( employee == null )
-            return false;
-
-        if( employee.itemType2 != ( int ) EmployeeType.Casher )
-            return true;
-
-        if( count != 1 )
-            return false;
-
-        foreach( var item in items )
-        {
-            if( item != null && item.itemType1 == ( int ) EItemType.Employee &&
-                item.itemType2 == ( int ) EmployeeType.Casher &&
-                equipInfo.haveEmploies != null &&
-                equipInfo.haveEmploies.TryGetValue( "D" + item.itemId, out int owned ) && owned > 0 )
-                return false;
-        }
-
-        return true;
+        return employee != null && employee.itemType2 != ( int ) EmployeeType.None && System.Enum.IsDefined( typeof( EmployeeType ), employee.itemType2 );
     }
 
     public bool AddItem( EItemType itemType, int itemID, int count )
@@ -935,6 +967,24 @@ public class UserManager : Singleton<UserManager>
             return false;
 
         equipInfo.EquipWeapon = itemID;
+        return true;
+    }
+
+    public Subject<Unit> OnSkinEquipChanged { get; } = new Subject<Unit>();
+
+    public bool TryEquipSkin( int itemID )
+    {
+        if( equipInfo == null || equipInfo.EquipSKin == itemID )
+            return false;
+
+        if( itemID != 0 && ( equipInfo.SkinEquipData == null || equipInfo.SkinEquipData.Contains( itemID ) == false ) )
+            return false;
+
+        if( itemID != 0 && itemID != 80001 && Resources.Load<RuntimeAnimatorController>( string.Format( "SkinAnimations/SK_{0}_Town", itemID ) ) == null )
+            return false;
+
+        equipInfo.EquipSKin = itemID;
+        OnSkinEquipChanged.OnNext( Unit.Default );
         return true;
     }
 

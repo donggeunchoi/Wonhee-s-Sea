@@ -7,105 +7,173 @@ using UnityEngine.UI;
 
 public sealed class StandLockUI : MonoBehaviour
 {
-    private const float HeightAboveStand = 1.6f;
-    private const float CanvasScale = 0.012f;
     private RectTransform panel;
-    private Button button;
+    private Button btUnlock;
+    private TextMeshProUGUI txUnlock;
+    private TextMeshProUGUI txPrice;
     private UserManager user;
     private Camera sceneCamera;
     private StandData stand;
     private List<StandRecipeInputData> inputs;
     private bool useSecondInput;
     private Action onUnlocked;
+    private bool isPurchasing;
+    private PlayerInteractStand player;
+    private Collider2D[] standColliders;
 
-    internal void Initialize(UserManager user, StandData stand, List<StandRecipeInputData> inputs,
-        bool useSecondInput, Action onUnlocked)
+    internal void Initialize( UserManager user, StandData stand, List<StandRecipeInputData> inputs, bool useSecondInput, Action onUnlocked )
     {
+        if( user == null || stand == null )
+        {
+            Debug.LogError( $"해금할 매대 데이터가 없습니다. Object: {name}", this );
+            return;
+        }
+
         this.user = user;
         this.stand = stand;
         this.inputs = inputs;
         this.useSecondInput = useSecondInput;
         this.onUnlocked = onUnlocked;
+        player = FindObjectOfType<PlayerInteractStand>();
+        standColliders = GetComponentsInChildren<Collider2D>();
 
-        var lockObject = new GameObject("Lock", typeof(RectTransform), typeof(Canvas), typeof(WorldSpaceUIRaycaster));
-        panel = (RectTransform)lockObject.transform;
-        panel.SetParent(transform, false);
-        panel.localPosition = Vector3.up * HeightAboveStand;
-        panel.localScale = Vector3.one * CanvasScale;
-        panel.sizeDelta = new Vector2(116f, 38f);
-        var canvas = lockObject.GetComponent<Canvas>();
+        var objLock = new GameObject( "StandLock", typeof( RectTransform ), typeof( Canvas ), typeof( WorldSpaceUIRaycaster ) );
+        panel = ( RectTransform ) objLock.transform;
+        panel.SetParent( transform, false );
+        panel.sizeDelta = new Vector2( 180f, 100f );
+        panel.gameObject.SetActive( false );
+        var canvas = objLock.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
+        canvas.overrideSorting = true;
+        canvas.sortingLayerName = "ForeGround";
+        canvas.sortingOrder = 50;
         sceneCamera = Camera.main;
         canvas.worldCamera = sceneCamera;
 
-        var background = lockObject.AddComponent<Image>();
-        background.color = new Color(0.17f, 0.23f, 0.28f, 0.96f);
-        button = lockObject.AddComponent<Button>();
-        button.targetGraphic = background;
-        button.onClick.AddListener(Purchase);
+        var background = objLock.AddComponent<Image>();
+        background.color = new Color32( 255, 247, 230, 255 );
+        background.raycastTarget = false;
+        var outline = objLock.AddComponent<Outline>();
+        outline.effectColor = new Color32( 80, 47, 29, 255 );
+        outline.effectDistance = new Vector2( 2f, -2f );
 
-        Color gold = new Color(1f, 0.80f, 0.37f);
-        AddIconPart("Shackle top", new Vector2(-36f, 10f), new Vector2(10f, 3f), gold);
-        AddIconPart("Shackle left", new Vector2(-41f, 6f), new Vector2(3f, 9f), gold);
-        AddIconPart("Shackle right", new Vector2(-31f, 6f), new Vector2(3f, 9f), gold);
-        AddIconPart("Lock body", new Vector2(-36f, -4f), new Vector2(19f, 13f), gold);
-        AddIconPart("Keyhole", new Vector2(-36f, -4f), new Vector2(3f, 5f), background.color);
+        var imgLock = new GameObject( "LockIcon", typeof( RectTransform ) ).AddComponent<Image>();
+        imgLock.rectTransform.SetParent( panel, false );
+        imgLock.rectTransform.anchoredPosition = new Vector2( -57f, 14f );
+        imgLock.rectTransform.sizeDelta = new Vector2( 48f, 56f );
+        imgLock.sprite = Resources.Load<Sprite>( "UI/stand_lock" );
+        imgLock.preserveAspect = true;
+        imgLock.raycastTarget = false;
+        if( imgLock.sprite == null )
+            Debug.LogError( "매대 잠금 이미지가 없습니다. Path: UI/stand_lock", this );
 
-        var price = new GameObject("Price", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-        price.rectTransform.SetParent(panel, false);
-        price.rectTransform.anchoredPosition = new Vector2(13f, 0f);
-        price.rectTransform.sizeDelta = new Vector2(82f, 38f);
-        price.alignment = TextAlignmentOptions.Center;
-        price.enableAutoSizing = true;
-        price.fontSizeMin = 11f;
-        price.fontSizeMax = 23f;
-        price.raycastTarget = false;
-        price.text = stand != null && stand.cost >= 0 ? stand.cost.ToString("N0") : string.Empty;
+        txPrice = CreateText( "Price", panel, new Vector2( 23f, 15f ), new Vector2( 112f, 50f ), 19f );
+        var objButton = new GameObject( "UnlockButton", typeof( RectTransform ), typeof( Image ), typeof( Button ) );
+        var rectButton = ( RectTransform ) objButton.transform;
+        rectButton.SetParent( panel, false );
+        rectButton.anchoredPosition = new Vector2( 0f, -28f );
+        rectButton.sizeDelta = new Vector2( 164f, 34f );
+        var imgButton = objButton.GetComponent<Image>();
+        imgButton.color = new Color32( 255, 211, 127, 255 );
+        btUnlock = objButton.GetComponent<Button>();
+        btUnlock.targetGraphic = imgButton;
+        btUnlock.onClick.AddListener( OnClickUnlock );
+        txUnlock = CreateText( "Label", rectButton, Vector2.zero, new Vector2( 156f, 30f ), 20f );
 
-        user.OnCollectionChanged.Subscribe(_ => Refresh()).AddTo(this);
-        user.OnResources.Subscribe(_ => Refresh()).AddTo(this);
-        Refresh();
+        user.OnCollectionChanged.Subscribe( _ => ReflashData() ).AddTo( this );
+        user.OnResources.Subscribe( _ => ReflashData() ).AddTo( this );
+        user.OnLanguageChanged.Subscribe( _ => ReflashData() ).AddTo( this );
+        ReflashData();
+        LateUpdate();
     }
 
-    private void AddIconPart(string name, Vector2 position, Vector2 size, Color color)
+    private TextMeshProUGUI CreateText( string textName, Transform parent, Vector2 position, Vector2 size, float fontSize )
     {
-        var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
-        image.rectTransform.SetParent(panel, false);
-        image.rectTransform.anchoredPosition = position;
-        image.rectTransform.sizeDelta = size;
-        image.color = color;
-        image.raycastTarget = false;
+        var text = new GameObject( textName, typeof( RectTransform ) ).AddComponent<TextMeshProUGUI>();
+        text.rectTransform.SetParent( parent, false );
+        text.rectTransform.anchoredPosition = position;
+        text.rectTransform.sizeDelta = size;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = new Color32( 80, 47, 29, 255 );
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 11f;
+        text.fontSizeMax = fontSize;
+        text.raycastTarget = false;
+        return text;
     }
 
     private void LateUpdate()
     {
-        if (panel != null && sceneCamera != null)
-            panel.rotation = sceneCamera.transform.rotation;
+        if( panel == null )
+            return;
+
+        bool isNear = false;
+        if( player != null && standColliders != null )
+        {
+            foreach( var standCollider in standColliders )
+            {
+                if( player.IsInInteractionRange( standCollider ) == false )
+                    continue;
+
+                isNear = true;
+                break;
+            }
+        }
+
+        bool isVisible = isNear && user != null && stand != null && user.IsStandUnlocked( stand.standId ) == false;
+        panel.gameObject.SetActive( isVisible );
+        if( isVisible == false )
+            return;
+
+        if( sceneCamera == null )
+        {
+            sceneCamera = Camera.main;
+            panel.GetComponent<Canvas>().worldCamera = sceneCamera;
+        }
+        if( sceneCamera == null )
+            return;
+
+        panel.position = transform.position + Vector3.up * 1.2f;
+        panel.rotation = sceneCamera.transform.rotation;
+        // 매대의 부모 크기와 무관하게 같은 크기의 터치 영역을 유지한다.
+        Vector3 parentScale = transform.lossyScale;
+        panel.localScale = new Vector3( 0.012f / Mathf.Max( 0.001f, Mathf.Abs( parentScale.x ) ), 0.012f / Mathf.Max( 0.001f, Mathf.Abs( parentScale.y ) ), 0.012f / Mathf.Max( 0.001f, Mathf.Abs( parentScale.z ) ) );
     }
 
-    private void Refresh()
+    private void ReflashData()
     {
-        if (user.IsStandUnlocked(stand?.standId ?? 0))
+        if( panel == null || stand == null || user == null )
+            return;
+
+        if( user.IsStandUnlocked( stand.standId ) )
         {
-            panel.gameObject.SetActive(false);
-            onUnlocked?.Invoke();
+            panel.gameObject.SetActive( false );
+            var callback = onUnlocked;
             onUnlocked = null;
-            Destroy(this);
+            callback?.Invoke();
+            Destroy( this );
             return;
         }
 
-        button.interactable = stand != null && stand.cost >= 0 &&
-            user.MeetsStandRequirements(inputs, useSecondInput);
+        txUnlock.text = user.GetString( StringID.UNLOCK_BUTTON );
+        txPrice.text = string.Format( "{0}\n{1:#,##0}", user.GetString( StringID.GOLD ), stand.cost );
+        btUnlock.interactable = isPurchasing == false && stand.cost >= 0 && user.userInfo != null && user.userInfo.gold >= stand.cost;
     }
 
-    private void Purchase()
+    private void OnClickUnlock()
     {
-        user.TryUnlockStand(stand, inputs, useSecondInput);
+        if( isPurchasing || btUnlock == null || btUnlock.interactable == false )
+            return;
+
+        isPurchasing = true;
+        user.TryUnlockStand( stand, inputs, useSecondInput );
+        isPurchasing = false;
+        ReflashData();
     }
 
     private void OnDestroy()
     {
-        if (panel != null)
-            Destroy(panel.gameObject);
+        if( panel != null )
+            Destroy( panel.gameObject );
     }
 }

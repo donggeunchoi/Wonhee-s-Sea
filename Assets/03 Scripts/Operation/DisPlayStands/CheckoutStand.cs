@@ -23,6 +23,7 @@ public class CheckoutStand : MonoBehaviour
     [Header("판매 직원 위치 (계산대 기준)")]
     [SerializeField] private Vector2 cashierOffset = new Vector2(0f, -1.25f);
     private Employee cashier;
+    private bool isProcessingPayment;
 
     public Vector3 CashierPosition => transform.TransformPoint(cashierOffset);
 
@@ -45,18 +46,56 @@ public class CheckoutStand : MonoBehaviour
 
     public void Pay(string itemId, int amount)
     {
-        if (amount <= 0)
+        if( isProcessingPayment || TryGetPaymentGold( itemId, amount, out int gold ) == false )
             return;
 
-        if (!TryGetItemPrice(itemId, out int price))
-            return;
+        isProcessingPayment = true;
+        try
+        {
+            TryPayGold( gold );
+        }
+        finally
+        {
+            isProcessingPayment = false;
+        }
+    }
 
-        int gold = price * amount;
+    public bool TryPay( Inventory inventory, string itemId, int amount )
+    {
+        if( isProcessingPayment || inventory == null || TryGetPaymentGold( itemId, amount, out int gold ) == false )
+            return false;
 
-        if (cashier != null && cashier.TryProcessPayment(this, gold))
-            return;
+        isProcessingPayment = true;
+        try
+        {
+            return inventory.TryRemoveAndApply( itemId, amount, () => TryPayGold( gold ) );
+        }
+        finally
+        {
+            isProcessingPayment = false;
+        }
+    }
 
-        UserManager.Ins.AddGold(gold);
+    private bool TryGetPaymentGold( string itemId, int amount, out int gold )
+    {
+        gold = 0;
+        if( amount <= 0 || TryGetItemPrice( itemId, out int price ) == false )
+            return false;
+
+        long total = ( long ) price * amount;
+        if( total > int.MaxValue )
+            return false;
+
+        gold = ( int ) total;
+        return true;
+    }
+
+    private bool TryPayGold( int gold )
+    {
+        if( cashier != null && cashier.TryProcessPayment( this, gold ) )
+            return true;
+
+        return UserManager.Ins != null && UserManager.Ins.TryAddGold( gold );
     }
 
     private bool TryGetItemPrice(string itemId, out int price)

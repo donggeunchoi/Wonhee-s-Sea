@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SK_80007_Town
+  m_Controller: {fileID: 9100000, guid: c22e46c62b372f949bddc3944fb6a0e2, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 7645f2a62fb747545b3d2884a21cf718, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 13a9e3161f0274147b4c65c0dc6fb58d, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: db31c8684d9654941a3bd332fb8a303e, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: a1f9f27169d19e74f9c65a98c10603ab, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 7f0a5bf7776ddf64eb466a00c81888ce, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: a41558d890f5ed142be2085e08b3aabf, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 4d1026f75589d164e973664f7345c5c0, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 7f96c55e24d2c9f4b918e689b8cf227b, type: 2}

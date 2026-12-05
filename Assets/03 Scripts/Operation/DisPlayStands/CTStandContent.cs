@@ -303,6 +303,11 @@ public class CTStandContent : MonoBehaviour, StandManager.IEmployeeSource, Stand
             RefreshOutputVisual();
     }
 
+    public bool CanPickupOutput( Inventory inventory )
+    {
+        return inventory != null && string.IsNullOrEmpty( outputItemId ) == false && GetAvailableCount( outputItemId ) > 0 && inventory.CanAdd( outputItemId, 1 );
+    }
+
     private void TryPickupOutput(Inventory inv)
     {
         if (inv == null)

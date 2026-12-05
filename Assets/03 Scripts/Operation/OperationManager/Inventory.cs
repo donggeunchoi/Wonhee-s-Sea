@@ -250,6 +250,12 @@ public class Inventory : MonoBehaviour
 
     public bool TryRemove(string itemId, int amount)
     {
+        return TryRemoveAndApply( itemId, amount, null );
+    }
+
+    // 실패 시 부수 효과가 없는 처리를 알림 전에 실행한다. 실패하면 슬롯도 복원한다.
+    public bool TryRemoveAndApply( string itemId, int amount, Func<bool> onRemoved )
+    {
         if (string.IsNullOrEmpty(itemId))
             return false;
 
@@ -260,6 +266,7 @@ public class Inventory : MonoBehaviour
         if (before < amount)
             return false;
 
+        var previousSlots = onRemoved != null ? new List<ItemStack>( Slots ) : null;
         int left = amount;
 
         for (int i = 0; i < Slots.Count && left > 0; i++)
@@ -282,7 +289,16 @@ public class Inventory : MonoBehaviour
         int after = CountOf(itemId);
         int removed = before - after;
 
-        if (useHeadStackVisual && removed > 0)
+        if( onRemoved != null && onRemoved() == false )
+        {
+            Slots.Clear();
+            Slots.AddRange( previousSlots );
+            return false;
+        }
+
+        if( onRemoved != null )
+            SyncVisualFromSlots();
+        else if( useHeadStackVisual && removed > 0 )
             VisualRemoveById(itemId, removed);
 
         OnChange?.Invoke();

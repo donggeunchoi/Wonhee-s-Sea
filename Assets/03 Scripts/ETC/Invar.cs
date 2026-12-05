@@ -467,6 +467,9 @@ public class PEquipInfo
         if( EquipWeapon != other.EquipWeapon )
             return true;
 
+        if( EquipSKin != other.EquipSKin )
+            return true;
+
         if (IsDifferentLevelData(WeaponLevelData, other.WeaponLevelData))
             return true;
 
@@ -511,6 +514,7 @@ public class PEquipInfo
         Param p = new Param();
         p.Add("WeaponLevelData", WeaponLevelData);
         p.Add( nameof( EquipWeapon ), EquipWeapon );
+        p.Add( nameof( EquipSKin ), EquipSKin );
         p.Add("SkinEquipData", SkinEquipData);
         p.Add("EmployeeLevelData", EmployeeLevelData);
         p.Add( "haveEmploies", haveEmploies );
@@ -533,6 +537,10 @@ public static class CloneUtil
     public static T DeepClone<T>(T source)
     {
         if (source == null) return default;
+        // 장비의 List<int>를 뒤끝 내장 JSON 역직렬화로 복원할 때 발생하는 오류를 피한다.
+        if( source is PEquipInfo )
+            return Newtonsoft.Json.JsonConvert.DeserializeObject<T>( Newtonsoft.Json.JsonConvert.SerializeObject( source ) );
+
         string json = JsonConvert.SerializeObject(source);
         return JsonConvert.DeserializeObject<T>(json);
     }

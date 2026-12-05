@@ -95,6 +95,7 @@ public static class StringID
     public const int LOAD_DONE = 96;
     public const int SCENE_FAILED = 97;
     public const int RETRY = 98;
+    public const int UNLOCK_BUTTON = 99;
     public const int QUEST_PROGRESS = 200;
     public const int LEVEL = 201;
     public const int OWNED_COUNT = 202;
@@ -120,6 +121,8 @@ public static class StringID
     {
         switch( stringID )
         {
+            case 99:
+                return language == ELanguage.English ? "Unlock" : language == ELanguage.Chinese ? "解锁" : language == ELanguage.Japanese ? "解放する" : "해금하기";
             case 1:
                 return language == ELanguage.English ? "Shop" : language == ELanguage.Chinese ? "商店" : language == ELanguage.Japanese ? "ショップ" : "상점";
             case 2:

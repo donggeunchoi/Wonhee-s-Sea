@@ -137,6 +137,21 @@ public class PopupBoxShop : MonoBehaviour
             onUpgrade = ( itemID, count ) => OnUpgrade( storeData, itemTable, icon, itemID, count );
         }
 
+        if( ( EItemType ) itemTable.itemType1 == EItemType.Skin && equipInfo != null && equipInfo.SkinEquipData != null && equipInfo.SkinEquipData.Contains( itemTable.itemId ) )
+        {
+            data.isEquipped = equipInfo.EquipSKin == itemTable.itemId;
+            data.canEquip = true;
+            data.canUnequip = true;
+            onEquip = isEquip =>
+            {
+                if( userManager.TryEquipSkin( isEquip ? itemTable.itemId : 0 ) == false )
+                    return;
+
+                BackendManager.Ins.SaveData();
+                ShowItemInfo( storeData, itemTable, icon );
+            };
+        }
+
         itemInfoPrefab.InitData( data, onEquip, onUpgrade );
         itemInfoPrefab.gameObject.SetActive( true );
     }

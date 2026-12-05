@@ -221,6 +221,9 @@ public class CustomerNPC : MonoBehaviour
 
     private void DoPay()
     {
+        if( state != ENPCState.Pay )
+            return;
+
         if (targetStand == null || checkout == null)
         {
             GoExit();
@@ -229,11 +232,19 @@ public class CustomerNPC : MonoBehaviour
 
         string itemId = targetStand.SellItemId;
 
-        // 손님 인벤토리에서 제거
-        npcInventory?.TryRemove(itemId, 1);
+        if( npcInventory == null || npcInventory.Has( itemId, 1 ) == false )
+        {
+            GoExit();
+            return;
+        }
 
-        // 결제 및 골드 지급
-        checkout.Pay(itemId, 1);
+        if( checkout.TryPay( npcInventory, itemId, 1 ) == false )
+        {
+            // 상품과 계산 순서를 유지하고 기존 결제 대기로 다시 시도한다.
+            if( waitCo == null )
+                waitCo = StartCoroutine( CoWaitThenPay() );
+            return;
+        }
 
         // 출구로 이동
         GoExit();

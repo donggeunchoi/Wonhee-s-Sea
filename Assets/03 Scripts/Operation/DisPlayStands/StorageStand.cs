@@ -79,6 +79,17 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
         displayStandDatas = JsonManager.Ins.GetJson<DisplayStandData>();
         displayStandData = displayStandDatas.Find(x => x.standId == standID);
 
+        var standData = JsonManager.Ins.GetDataByKey<StandData>( standID, info => info.standId );
+        if( standData == null || displayStandData == null )
+        {
+            Debug.LogError( $"진열 매대 데이터가 없습니다. StandID: {standID}", this );
+            yield break;
+        }
+
+        var user = UserManager.Ins;
+        user.InitializeTownCollections();
+        user.RestoreLegacyStand( standData );
+
         if (standID > 0 && UserManager.Ins != null &&
             UserManager.Ins.buildingInfo.Products.TryGetValue(PBuildingInfo.GetKey(standID), out var products))
         {
@@ -89,6 +100,22 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
                         current += item.count;
         }
 
+        if( user.IsStandUnlocked( standID ) == false )
+        {
+            var lockUI = gameObject.AddComponent<StandLockUI>();
+            lockUI.Initialize( user, standData, null, false, RegisterStand );
+        }
+        else
+        {
+            RegisterStand();
+        }
+
+        yield return null;
+        RefreshAll();
+    }
+
+    private void RegisterStand()
+    {
         // 씬에 StandManager가 존재한다면 자신을 등록
         // 매대 등록
         if (StandManager.Ins != null)
@@ -105,7 +132,6 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
             Debug.LogError("[StorageStand] StandManager가 존재하지 않습니다.");
         }
 
-        yield return null;
         RefreshAll();
     }
 
@@ -123,6 +149,8 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
     // 손님이 재고를 집어감
     public bool TryTake(int amount = 1)
     {
+        if( UserManager.Ins.IsStandUnlocked( standID ) == false )
+            return false;
         if (amount <= 0) return true;
         if (current < amount) return false;
 
@@ -178,6 +206,8 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
 
     public int GetInputSpace( string itemId )
     {
+        if( UserManager.Ins == null || UserManager.Ins.IsStandUnlocked( standID ) == false )
+            return 0;
         if( string.IsNullOrEmpty( itemId ) || SellItemId != itemId )
             return 0;
 
