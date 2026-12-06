@@ -11,6 +11,42 @@ public class DungeonManager : MonoBehaviour
     private bool _returning;
     private float _previousTimeScale;
 
+    private bool _inputWasEnabled;
+    private bool _combatInputWasEnabled;
+
+    public bool IsReturnConfirmationPending { get; private set; }
+
+    public bool PauseForReturnConfirmation()
+    {
+        if( _settledFish != null || IsReturnConfirmationPending || Time.timeScale <= 0f )
+            return false;
+
+        _previousTimeScale = Time.timeScale;
+        IsReturnConfirmationPending = true;
+        Time.timeScale = 0f;
+        _inputWasEnabled = _player.Input != null && _player.Input.enabled;
+        if( _inputWasEnabled )
+            _player.Input.enabled = false;
+        _combatInputWasEnabled = _player.CombatInput != null && _player.CombatInput.enabled;
+        if( _combatInputWasEnabled )
+            _player.CombatInput.enabled = false;
+
+        return true;
+    }
+
+    public void CancelReturnConfirmation()
+    {
+        if( !IsReturnConfirmationPending )
+            return;
+
+        IsReturnConfirmationPending = false;
+        Time.timeScale = _previousTimeScale;
+        if( _inputWasEnabled && _player.Input != null )
+            _player.Input.enabled = true;
+        if( _combatInputWasEnabled && _player.CombatInput != null )
+            _player.CombatInput.enabled = true;
+    }
+
     private void Start()
     {
         _player.Stats.OnDied += HandlePlayerDied;
@@ -33,7 +69,10 @@ public class DungeonManager : MonoBehaviour
         if (_settledFish != null) return;
 
         _settledFish = new List<int>();
-        _previousTimeScale = Time.timeScale;
+        if( !IsReturnConfirmationPending )
+            _previousTimeScale = Time.timeScale;
+
+        IsReturnConfirmationPending = false;
         Time.timeScale = 0f;
 
         if (_player.CombatInput != null) _player.CombatInput.enabled = false;
@@ -92,7 +131,7 @@ public class DungeonManager : MonoBehaviour
         if (_player?.Stats != null)
             _player.Stats.OnDied -= HandlePlayerDied;
 
-        if (_settledFish != null)
+        if (_settledFish != null || IsReturnConfirmationPending)
             Time.timeScale = _previousTimeScale;
     }
 }

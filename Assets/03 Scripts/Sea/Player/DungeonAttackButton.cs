@@ -2,7 +2,10 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class DungeonAttackButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, ISubmitHandler
+public class DungeonAttackButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+#if UNITY_EDITOR
+    , ISubmitHandler
+#endif
 {
     private Button _button;
     private DungeonCombatInput _input;
@@ -36,11 +39,13 @@ public class DungeonAttackButton : MonoBehaviour, IPointerDownHandler, IPointerU
         OnPointerUp(eventData);
     }
 
+#if UNITY_EDITOR
     public void OnSubmit(BaseEventData eventData)
     {
         if (_button.IsInteractable())
             _input.OnAttackPressed();
     }
+#endif
 
     private void CancelHold() => _pointerId = null;
 

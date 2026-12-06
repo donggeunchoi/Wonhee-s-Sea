@@ -25,7 +25,11 @@ public class DungeonCombatInput : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKey(KeyCode.Space) || (_holdButton != null && _holdButton.IsHeld))
+        bool attackHeld = _holdButton != null && _holdButton.IsHeld;
+#if UNITY_EDITOR && ENABLE_LEGACY_INPUT_MANAGER
+        attackHeld = Input.GetKey( KeyCode.Space ) || attackHeld;
+#endif
+        if( attackHeld )
             OnAttackPressed();
     }
 
