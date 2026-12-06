@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 660911240, guid: f624596d5fe1bd5459a5da424a8abc1b, type: 3}
   m_Name: TheBackendSettings
   m_EditorClassIdentifier: 
-  clientAppID: 10b87f60-e462-11f0-995f-611af992873110771
-  signatureKey: 10b87f61-e462-11f0-995f-611af992873110771
+  clientAppID: 05784bc0-f155-11f1-b1b4-4303b9f5f10812027
+  signatureKey: 05784bc1-f155-11f1-b1b4-4303b9f5f10812027
   functionAuthKey: 
-  packageName: com.DefaultCompany.WonheesSea
+  packageName: com.wonheessea.bootcampmate
   sendLogReport: 1
   timeOutSec: 100
   Version: 5.18.3
