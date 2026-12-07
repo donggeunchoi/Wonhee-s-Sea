@@ -162,19 +162,19 @@ public class StorageStand : MonoBehaviour, StandManager.IEmployeeTarget
     }
 
     // (선택) 생산/보충용
-    public bool TryAddStock(int amount)
+    public bool TryAddStock( int amount )
     {
-        if (amount <= 0) return true;
+        if( amount <= 0 )
+            return true;
 
-        int space = FreeSpace;
-        if (space <= 0) return false;
+        if( FreeSpace < amount )
+            return false;
 
-        int add = Mathf.Min(space, amount);
-        current += add;
+        current += amount;
         CaptureStock();
         RefreshAll();
         BackendManager.Ins?.SaveData();
-        return add == amount;
+        return true;
     }
 
     public void Interact(Inventory inv)
