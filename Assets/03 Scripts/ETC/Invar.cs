@@ -352,12 +352,16 @@ public class PDungeonInfo
         HP += amount;
     }
     
-    public bool IsDifferent(PDungeonInfo other)
+    public bool IsDifferent( PDungeonInfo other )
     {
-        if (other == null) return true;
+        if( other == null )
+            return true;
 
         return HP != other.HP
-            || Attack != other.Attack;
+            || Speed != other.Speed
+            || Attack != other.Attack
+            || HPRegen != other.HPRegen
+            || Oxygen != other.Oxygen;
     }
 
     public Param FormatJsonData()
