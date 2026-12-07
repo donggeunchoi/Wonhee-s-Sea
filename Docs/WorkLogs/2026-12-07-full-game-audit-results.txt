@@ -1,0 +1,261 @@
+### references.txt
+UNASSIGNED_REQUIRED Assets/05 Prefabs/Characters/NPC/CustomerNeedObject/CustomerSpawner.prefab / CustomerSpawner / CustomerSpawner.checkoutStand
+UNASSIGNED_REQUIRED Assets/05 Prefabs/Characters/NPC/CustomerNeedObject/CustomerSpawner.prefab / CustomerSpawner / CustomerSpawner.exitPoint
+UNASSIGNED_REQUIRED Assets/05 Prefabs/Characters/NPC/CustomerNeedObject/CustomerSpawner.prefab / CustomerSpawner / CustomerSpawner.customersContainer
+UNASSIGNED_REQUIRED Assets/05 Prefabs/Characters/NPC/CustomerNeedObject/CustomerSpawner.prefab / CustomerSpawner / CustomerSpawner.pathFinding
+UNASSIGNED_REQUIRED Assets/05 Prefabs/UI/DungeonUI.prefab / DungeonUI / DungeonUI.depthCalculator
+UNASSIGNED_REQUIRED Assets/05 Prefabs/UI/DungeonUI.prefab / DungeonUI / DungeonUI.depthCalculator
+REFERENCE_COMPONENTS 3935 MISSING_OR_REQUIRED 6
+
+### logic.txt
+OFFLINE_ONLY no BackendManager, no login, no server writes; existing chart cache is read-only
+CASE Inventory capacity and payment rollback
+PASS inventory capacity configured
+PASS capacity overflow rejects whole add
+PASS exact capacity accepted
+PASS failed side effect restores item count
+PASS successful removal changes exact amount
+CACHED_CHART_ROWS items=48 fish=8 stores=30 ingredients=18 stands=35 recipes=17 inputs=17 displays=80 quests=10
+CASE Chart reference integrity
+PASS existing read-only chart cache available
+PASS store target/cost 1
+PASS store target/cost 2
+PASS store target/cost 3
+PASS store target/cost 4
+PASS store target/cost 5
+PASS store target/cost 6
+PASS store target/cost 7
+PASS store target/cost 8
+PASS store target/cost 9
+PASS store target/cost 10
+PASS store target/cost 11
+PASS store target/cost 12
+PASS store target/cost 13
+PASS store target/cost 14
+PASS store target/cost 15
+PASS store target/cost 16
+PASS store target/cost 17
+PASS store target/cost 18
+PASS store target/cost 19
+PASS store target/cost 20
+PASS store target/cost 21
+PASS store target/cost 22
+PASS store target/cost 23
+PASS store target/cost 24
+PASS store target/cost 25
+PASS store target/cost 26
+PASS store target/cost 27
+PASS store target/cost 28
+PASS store target/cost 29
+PASS store target/cost 30
+PASS display references 3000
+PASS display references 3000
+PASS display references 3000
+PASS display references 3000
+PASS display references 3000
+PASS display references 3001
+PASS display references 3001
+PASS display references 3001
+PASS display references 3001
+PASS display references 3001
+PASS display references 3002
+PASS display references 3002
+PASS display references 3002
+PASS display references 3002
+PASS display references 3002
+PASS display references 3003
+PASS display references 3003
+PASS display references 3003
+PASS display references 3003
+PASS display references 3003
+PASS display references 3004
+PASS display references 3004
+PASS display references 3004
+PASS display references 3004
+PASS display references 3004
+PASS display references 3005
+PASS display references 3005
+PASS display references 3005
+PASS display references 3005
+PASS display references 3005
+PASS display references 3006
+PASS display references 3006
+PASS display references 3006
+PASS display references 3006
+PASS display references 3006
+PASS display references 3007
+PASS display references 3007
+PASS display references 3007
+PASS display references 3007
+PASS display references 3007
+PASS display references 4000
+PASS display references 4000
+PASS display references 4000
+PASS display references 4000
+PASS display references 4000
+PASS display references 4001
+PASS display references 4001
+PASS display references 4001
+PASS display references 4001
+PASS display references 4001
+PASS display references 4002
+PASS display references 4002
+PASS display references 4002
+PASS display references 4002
+PASS display references 4002
+PASS display references 4003
+PASS display references 4003
+PASS display references 4003
+PASS display references 4003
+PASS display references 4003
+PASS display references 4004
+PASS display references 4004
+PASS display references 4004
+PASS display references 4004
+PASS display references 4004
+PASS display references 4005
+PASS display references 4005
+PASS display references 4005
+PASS display references 4005
+PASS display references 4005
+PASS display references 4006
+PASS display references 4006
+PASS display references 4006
+PASS display references 4006
+PASS display references 4006
+PASS display references 4007
+PASS display references 4007
+PASS display references 4007
+PASS display references 4007
+PASS display references 4007
+PASS recipe references 70000
+PASS recipe references 70001
+PASS recipe references 70002
+PASS recipe references 70003
+PASS recipe references 70004
+PASS recipe references 70005
+PASS recipe references 70006
+PASS recipe references 70007
+PASS recipe references 80000
+PASS recipe references 80001
+PASS recipe references 80002
+PASS recipe references 80003
+PASS recipe references 80004
+PASS recipe references 80005
+PASS recipe references 80006
+PASS recipe references 80007
+PASS recipe references 90000
+CASE Checkout success and overflow
+PASS payment removes owned item and credits exact price
+PASS gold overflow preserves customer inventory
+CASE Purchasing upgrade and equip
+PASS insufficient gold cannot purchase
+PASS purchase owns weapon and consumes exact gold
+PASS duplicate weapon rejection refunds reserved gold
+PASS upgrade consumes enchant instead of gold
+PASS owned weapon equip accepted
+PASS invalid weapon equip rejected
+CASE Production materials progress and capture
+PASS production cannot start without materials
+PASS valid materials begin production
+PASS production cannot double start
+PASS completion produces exact recipe count
+PASS captured production reload preserves output
+CASE Dungeon weight and loss
+PASS fish weight capacity rejects overflow
+PASS death loses configured ninety percent with minimum one
+CASE Dungeon stats oxygen and save detection
+PASS invincibility prevents duplicate hit in same window
+PASS oxygen timed drain uses configured tick
+PASS oxygen refill clamps maximum
+PASS fatal damage invokes death once
+ISSUE PDungeonInfo save detects speed change
+ISSUE PDungeonInfo save detects oxygen change
+ISSUE PDungeonInfo save detects regen change
+CASE Customer creation and inventory conservation
+ISSUE new customer must not own uncollected shelf stock
+ISSUE customer destruction releases spawn capacity
+REFERENCE_RESULTS are recorded separately in references.txt; static counters reset during play reload
+RUNTIME_EXCEPTION_COUNT 0
+
+### extended-logic-combat.txt
+OFFLINE_ONLY no Backend.Initialize/login/network/server writes; real cached charts; isolated random local recovery account
+CASE Quest progression and no duplicate reward
+PASS cached ten-row quest chart validates
+PASS first dungeon-entry quest advances and gives exact 100 gold
+PASS unchanged progress cannot claim first reward twice
+PASS settlement fish enters owned inventory
+PASS settlement records catch collection once and unlocks fish-gated shop
+CASE Skin and employee ownership
+PASS owned skin equips existing Resources animation
+PASS duplicate skin rejects and unequip restores default
+PASS employee data/routes/capacity initialize 70001
+PASS employee data/routes/capacity initialize 70002
+PASS employee selects valid route 70002
+PASS active employee route cannot double select 70002
+PASS employee ends and selects next route 70002
+PASS employee data/routes/capacity initialize 70003
+PASS employee selects valid route 70003
+PASS active employee route cannot double select 70003
+PASS employee ends and selects next route 70003
+PASS employee data/routes/capacity initialize 70004
+PASS employee selects valid route 70004
+PASS active employee route cannot double select 70004
+PASS employee ends and selects next route 70004
+PASS employee data/routes/capacity initialize 70005
+PASS employee selects valid route 70005
+PASS active employee route cannot double select 70005
+PASS employee ends and selects next route 70005
+PASS employee data/routes/capacity initialize 70006
+PASS employee selects valid route 70006
+PASS active employee route cannot double select 70006
+PASS employee ends and selects next route 70006
+PASS employee data/routes/capacity initialize 70007
+PASS employee selects valid route 70007
+PASS active employee route cannot double select 70007
+PASS employee ends and selects next route 70007
+CASE Reservation delivery conservation and partial-add API
+PASS reserve hides one source item without consuming physical stock
+PASS same courier cannot reserve twice
+PASS cancel removes reservation token and restores availability
+PASS failed destination preserves source stock and reservation
+PASS completed delivery conserves source plus destination stock
+ISSUE TryAddStock false must not imply unchanged stock after partial capacity
+CASE Local pending save recovery replay/conflicts
+PASS Acknowledged recovery journal removed before edge tests
+PASS Queued mutations receive distinct durable journal IDs
+PASS Old acknowledgment cannot delete a newer queued journal
+PASS Acknowledged intermediate in-flight snapshot permits latest queued recovery
+PASS Queued latest state restores exactly once without adding reward again
+PASS Recovery retains server baseline so a real transaction is still required
+PASS First timed-out submission remains a valid server state after retry and another queued edit
+PASS Multiple unanswered submissions recover latest queued total exactly once
+PASS Another recovery attempt retains older unanswered submissions
+PASS Recovery replay never adds the pending delta twice
+PASS Unchanged repeated retries do not duplicate persisted history
+PASS Already committed target clears stale acknowledgment file without replay
+PASS Unexpected newer server state rejects stale journal replay (expected error log)
+PASS Conflict preserves server model and recovery file for diagnosis
+PASS Separate account never reads the original account journal
+PASS Malformed journal stops recovery instead of silently discarding progress (expected error log)
+PASS Malformed journal neither mutates data nor deletes its evidence
+PASS Embedded account mismatch rejects journal even at matching filename (expected error log)
+EXPECTED_ERROR_LOGS 3: stale server conflict, malformed file, embedded account mismatch
+PASS isolated recovery test journal cleaned
+CONTROLLED_PHYSICS real dungeon scene/player/weapon/fish prefab; stationary fish and oxygen drain disabled; no AddFish or direct damage injection
+WEAPON_BINDING Harpoon type=MeleeHarpoonWeapon origin=(0.58, -0.32, 0.00) time=0.0484526 frame=6 scale=1
+COMBAT_OBSERVED Harpoon damageEvents=1 deaths=1 count=1 time=0.0649564 frame=7
+PASS Harpoon real collider/projectile damages fish
+PASS Harpoon fish death awards one catch
+WEAPON_BINDING HarpoonGun type=HarpoonGunWeapon origin=(1.10, -0.20, 0.00) time=0.080186 frame=8 scale=1
+COMBAT_OBSERVED HarpoonGun damageEvents=1 deaths=1 count=2 time=0.1815636 frame=14
+PASS HarpoonGun real collider/projectile damages fish
+PASS HarpoonGun fish death awards one catch
+WEAPON_BINDING SMG type=SMGWeapon origin=(0.63, -0.19, 0.00) time=0.1815636 frame=14 scale=1
+COMBAT_OBSERVED SMG damageEvents=1 deaths=1 count=3 time=0.2815324 frame=20
+PASS SMG real collider/projectile damages fish
+PASS SMG fish death awards one catch
+PASS dungeon return confirmation pauses simulation
+PASS cancel restores simulation time
+PASS repeated finish does not duplicate physically caught fish
+PASS offline unauthenticated return retains catches and result scene
