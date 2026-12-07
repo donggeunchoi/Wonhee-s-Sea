@@ -1,0 +1,28 @@
+S21_FIX_RESULTS PASS=25 FAIL=0
+samsung SM-G991N / Android OS 15 / API-35 (AP3A.240905.015.A2/G991NKSSCHZA9)
+OFFLINE separate package; no login/backend/server writes
+PASS Dungeon identical values
+PASS Dungeon same instance
+PASS Dungeon missing saved snapshot
+PASS Dungeon HP change
+PASS Dungeon attack change
+PASS Dungeon SPEED change
+PASS Dungeon OXYGEN change
+PASS Dungeon REGEN change
+PASS Dungeon combined change
+PASS Dungeon restored snapshot
+PASS Stock insufficient space: unchanged
+PASS Stock rejected add: saved data unchanged
+PASS Stock rejected add: UI unchanged
+PASS Stock huge amount: no overflow
+PASS Stock nonpositive no-op
+PASS Stock exact capacity
+PASS Stock successful capture and UI
+PASS Stock full shelf: unchanged
+PASS Stock zero capacity
+PASS Stock below capacity
+PASS Stock transfer rejected: total conserved
+PASS Stock retry: no duplication
+PASS Stock existing deposit rejects whole
+PASS Stock existing interaction: bounded add
+PASS Stock bounded deposit captured
