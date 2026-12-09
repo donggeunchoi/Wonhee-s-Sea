@@ -12,7 +12,9 @@ public class FishSpawner : MonoBehaviour
     [SerializeField, Min(0.1f)] private float _refreshInterval = 2f;
     [SerializeField] private Vector2 _horizontalBounds = new Vector2(-10f, 10f);
     [SerializeField] private Vector2 _depthBounds = new Vector2(0f, 100f);
+    [SerializeField] private LayerMask _spawnObstacleLayers;
     [SerializeField, Min(1)] private int _activationsPerFrame = 2;
+    [SerializeField, Min(0)] private int _nearbyPerSpecies;
 
     [Header("스폰 테스트")]
     [SerializeField] private bool _ignoreSpawnLimit;
@@ -20,6 +22,10 @@ public class FishSpawner : MonoBehaviour
     private const float ActivationMargin = 5f;
     private const float DeactivationMargin = 9f;
     private const float SafeDistance = 4f;
+    private const int SpawnAttempts = 8;
+    private const float SpawnClearance = 0.25f;
+    private const float ViewSpawnClearance = 0.5f;
+    private const float FishSpawnSpacing = 1.1f;
 
     [System.Serializable]
     private sealed class SpeciesSpawnOverride
@@ -42,7 +48,9 @@ public class FishSpawner : MonoBehaviour
     }
 
     private readonly List<FishSlot> _slots = new List<FishSlot>();
+    private readonly Dictionary<int, int> _nearbyCounts = new Dictionary<int, int>();
     private Camera _camera;
+    private float _nextNearbyRefresh;
 
     private void Start()
     {
@@ -96,8 +104,16 @@ public class FishSpawner : MonoBehaviour
                     MinY = _depthCalculator.SurfaceY - maxDepth,
                     MaxY = _depthCalculator.SurfaceY - minDepth
                 };
-                slot.Position = RandomPosition(slot);
-                slot.Alive = true;
+                for( int attempt = 0; attempt < SpawnAttempts; attempt++ )
+                {
+                    Vector3 position = RandomPosition( slot );
+                    if( IsSpawnBlocked( position ) || IsNearFish( slot, position ) )
+                        continue;
+
+                    slot.Position = position;
+                    slot.Alive = true;
+                    break;
+                }
                 _slots.Add(slot);
             }
         }
@@ -112,6 +128,12 @@ public class FishSpawner : MonoBehaviour
         float halfHeight = _camera != null && _camera.orthographic ? _camera.orthographicSize : 6f;
         float halfWidth = _camera != null ? halfHeight * _camera.aspect : 10f;
         var view = new Vector2(halfWidth, halfHeight);
+        if( _nearbyPerSpecies > 0 && Time.time >= _nextNearbyRefresh )
+        {
+            PlaceNearbySlots( center, view );
+            _nextNearbyRefresh = Time.time + _refreshInterval;
+        }
+
         int activationsLeft = _activationsPerFrame;
 
         foreach (FishSlot slot in _slots)
@@ -136,9 +158,35 @@ public class FishSpawner : MonoBehaviour
             if (activationsLeft <= 0 || !IsWithinView(slot.Position, center, view, ActivationMargin))
                 continue;
 
+            if( !TryPrepareActivation( slot, center, view ) )
+                continue;
+
             Activate(slot);
             activationsLeft--;
         }
+    }
+
+    private bool TryPrepareActivation( FishSlot slot, Vector2 center, Vector2 view )
+    {
+        if( slot.Instance != null && !slot.Instance.Stats.IsDead )
+            return !IsWithinView( slot.Position, center, view, ViewSpawnClearance );
+
+        if( IsValidSpawnPosition( slot, slot.Position, center, view ) )
+            return true;
+
+        for( int attempt = 0; attempt < SpawnAttempts; attempt++ )
+        {
+            if( !TryGetNearbyPosition( slot, center, view, out Vector3 position ) ||
+                !IsValidSpawnPosition( slot, position, center, view ) )
+                continue;
+
+            slot.Position = position;
+            return true;
+        }
+
+        slot.Alive = false;
+        slot.RespawnTime = Time.time + slot.RespawnDelay;
+        return false;
     }
 
     private void Activate(FishSlot slot)
@@ -147,6 +195,7 @@ public class FishSpawner : MonoBehaviour
         {
             slot.Instance = Instantiate(slot.Prefab, slot.Position, Quaternion.identity, transform);
             slot.Instance.Controller.SetSurfaceBoundary(_depthCalculator);
+            slot.Instance.Controller.SetObstacleLayers( _spawnObstacleLayers );
             slot.Instance.Stats.SetDeathHandler(() => Release(slot));
             return;
         }
@@ -182,11 +231,14 @@ public class FishSpawner : MonoBehaviour
 
     private void TryRespawn(FishSlot slot, Vector2 center, Vector2 view)
     {
-        for (int attempt = 0; attempt < 8; attempt++)
+        for (int attempt = 0; attempt < SpawnAttempts; attempt++)
         {
             Vector3 position = RandomPosition(slot);
-            if (IsWithinView(position, center, view, 0f) ||
-                ((Vector2)(position - _player.position)).sqrMagnitude < SafeDistance * SafeDistance)
+            if( _nearbyPerSpecies > 0 && attempt < SpawnAttempts / 2 &&
+                TryGetNearbyPosition( slot, center, view, out Vector3 nearby ) )
+                position = nearby;
+
+            if( !IsValidSpawnPosition( slot, position, center, view ) )
                 continue;
 
             slot.Position = position;
@@ -197,10 +249,105 @@ public class FishSpawner : MonoBehaviour
         slot.RespawnTime = Time.time + slot.RespawnDelay;
     }
 
+    private void PlaceNearbySlots( Vector2 center, Vector2 view )
+    {
+        var nearbyView = new Vector2( view.x + 2f, view.y );
+        _nearbyCounts.Clear();
+        foreach( FishSlot slot in _slots )
+        {
+            if( !slot.Alive || !IsWithinView( slot.Position, center, nearbyView, 0f ) )
+                continue;
+
+            int fishId = slot.Prefab.FishId;
+            _nearbyCounts.TryGetValue( fishId, out int count );
+            _nearbyCounts[ fishId ] = count + 1;
+        }
+
+        foreach( FishSlot slot in _slots )
+        {
+            if( !slot.Alive || slot.Instance != null ||
+                IsWithinView( slot.Position, center, nearbyView, 0f ) )
+                continue;
+
+            int fishId = slot.Prefab.FishId;
+            _nearbyCounts.TryGetValue( fishId, out int count );
+            if( count >= _nearbyPerSpecies )
+                continue;
+
+            for( int attempt = 0; attempt < SpawnAttempts; attempt++ )
+            {
+                if( !TryGetNearbyPosition( slot, center, view, out Vector3 position ) ||
+                    !IsValidSpawnPosition( slot, position, center, view ) )
+                    continue;
+
+                slot.Position = position;
+                _nearbyCounts[ fishId ] = count + 1;
+                break;
+            }
+        }
+    }
+
+    private bool TryGetNearbyPosition( FishSlot slot, Vector2 center, Vector2 view, out Vector3 position )
+    {
+        position = default;
+        float minY = Mathf.Max( slot.MinY, center.y - view.y );
+        float maxY = Mathf.Min( slot.MaxY, center.y + view.y );
+        if( minY > maxY )
+            return false;
+
+        float left = center.x - view.x;
+        float right = center.x + view.x;
+        float minX = Mathf.Max( _horizontalBounds.x, right + ViewSpawnClearance + SpawnClearance );
+        float maxX = Mathf.Min( _horizontalBounds.y, right + 2f );
+        float leftMin = Mathf.Max( _horizontalBounds.x, left - 2f );
+        float leftMax = Mathf.Min( _horizontalBounds.y, left - ViewSpawnClearance - SpawnClearance );
+        if( leftMin <= leftMax && ( minX > maxX || Random.value < 0.5f ) )
+        {
+            minX = leftMin;
+            maxX = leftMax;
+        }
+
+        if( minX > maxX )
+            return false;
+
+        position = new Vector3( Random.Range( minX, maxX ), Random.Range( minY, maxY ), 0f );
+        return true;
+    }
+
+    private bool IsValidSpawnPosition( FishSlot slot, Vector3 position, Vector2 center, Vector2 view )
+    {
+        return !IsWithinView( position, center, view, ViewSpawnClearance ) &&
+            ((Vector2)(position - _player.position)).sqrMagnitude >= SafeDistance * SafeDistance &&
+            !IsSpawnBlocked( position ) && !IsNearFish( slot, position );
+    }
+
+    private bool IsNearFish( FishSlot slot, Vector2 position )
+    {
+        foreach( FishSlot other in _slots )
+        {
+            if( other == slot || !other.Alive )
+                continue;
+
+            Vector2 otherPosition = other.Instance != null && other.Instance.gameObject.activeSelf
+                ? other.Instance.transform.position
+                : other.Position;
+            if( ( otherPosition - position ).sqrMagnitude < FishSpawnSpacing * FishSpawnSpacing )
+                return true;
+        }
+
+        return false;
+    }
+
     private Vector3 RandomPosition(FishSlot slot)
     {
         return new Vector3(Random.Range(_horizontalBounds.x, _horizontalBounds.y),
             Random.Range(slot.MinY, slot.MaxY), 0f);
+    }
+
+    private bool IsSpawnBlocked( Vector2 position )
+    {
+        return _spawnObstacleLayers.value != 0 &&
+            Physics2D.OverlapCircle( position, SpawnClearance, _spawnObstacleLayers.value ) != null;
     }
 
     private static bool IsWithinView(Vector2 position, Vector2 center, Vector2 view, float margin)

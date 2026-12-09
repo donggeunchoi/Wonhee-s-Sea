@@ -10,7 +10,13 @@ public class FishController : MonoBehaviour
     [SerializeField] private float _fleeDuration = 2f;
     [SerializeField] private float _fleeSpeedMultiplier = 1.5f;
 
+    private const float ObstacleRadius = 0.2f;
+    private const float ObstacleLookAhead = 0.12f;
+    private const float SeparationRadius = 1.1f;
+
     private FishState _state = FishState.Patrol;
+    private readonly Collider2D[] _nearbyFish = new Collider2D[ 12 ];
+    private ContactFilter2D _fishFilter;
 
     private Vector3 _startPosition;
     private int _direction = 1;
@@ -23,10 +29,16 @@ public class FishController : MonoBehaviour
 
     private Vector3 _fleeDirection;
     private DepthCalculator _depthCalculator;
+    private LayerMask _obstacleLayers;
 
     public void SetSurfaceBoundary(DepthCalculator depthCalculator)
     {
         _depthCalculator = depthCalculator;
+    }
+
+    public void SetObstacleLayers( LayerMask obstacleLayers )
+    {
+        _obstacleLayers = obstacleLayers;
     }
 
     public void Init(FishRoot owner)
@@ -40,6 +52,8 @@ public class FishController : MonoBehaviour
             return;
         }
 
+        _fishFilter.SetLayerMask( LayerMask.GetMask( "Fish" ) );
+        _fishFilter.useTriggers = true;
         ResetForSpawn();
 
         if (_owner.Sensor != null)
@@ -179,7 +193,7 @@ public class FishController : MonoBehaviour
             return;
         }
 
-        if (distance <= _owner.Data.attackRange/5f) // 데이터 값이 너무 높아서 추후 수정
+        if( distance <= _owner.Data.attackRange && !IsBlocked( _targetTr.position - transform.position ) )
         {
             Attack();
             return;
@@ -223,8 +237,13 @@ public class FishController : MonoBehaviour
         if (_depthCalculator != null && transform.position.y >= _depthCalculator.SurfaceY && direction.y > 0f)
             direction = Vector3.right * (Mathf.Approximately(direction.x, 0f) ? _direction : Mathf.Sign(direction.x));
 
-        Move(direction * (_owner.Data.moveSpeed * _fleeSpeedMultiplier / 3f) * Time.deltaTime);
-        UpdateFacing(direction);
+        float distance = _owner.Data.moveSpeed * _fleeSpeedMultiplier / 3f * Time.deltaTime;
+        if( !TrySwim( direction * distance, ObstacleLookAhead ) )
+        {
+            Vector3 vertical = direction.y < 0f ? Vector3.down : Vector3.up;
+            if( !TrySwimAround( direction, vertical, distance ) )
+                TrySwimAround( direction, -vertical, distance );
+        }
 
         if (_fleeTimer <= 0f)
         {
@@ -239,20 +258,21 @@ public class FishController : MonoBehaviour
     private void Patrol()
     {
         _state = FishState.Patrol;
+        Vector3 position = transform.position;
+        if( Mathf.Abs( position.x - _startPosition.x ) > _moveRangeX )
+            _startPosition = position;
 
-        transform.Translate(Vector3.right * _direction * _owner.Data.moveSpeed / 3f * Time.deltaTime); // 데이터 값이 너무 높아서 추후 수정
+        float distance = _owner.Data.moveSpeed / 3f * Time.deltaTime;
+        if( distance <= 0f )
+            return;
 
-        float dx = transform.position.x - _startPosition.x;
+        float endX = _startPosition.x + _direction * _moveRangeX;
+        float displacement = Mathf.MoveTowards( position.x, endX, distance ) - position.x;
+        if( TrySwim( Vector3.right * displacement, ObstacleLookAhead ) )
+            return;
 
-        if (Mathf.Abs(dx) > _moveRangeX)
-        {
-            _direction *= -1;
-
-            float clampedX = _startPosition.x + Mathf.Sign(dx) * _moveRangeX;
-            transform.position = new Vector3(clampedX, transform.position.y, transform.position.z);
-        }
-
-        UpdateFacing(Vector3.right * _direction);
+        _direction *= -1;
+        UpdateFacing( Vector3.right * _direction );
     }
 
     private void Chase()
@@ -264,17 +284,84 @@ public class FishController : MonoBehaviour
         }
 
         Vector3 dir = (_targetTr.position - transform.position).normalized;
-        Move(dir * (_owner.Data.moveSpeed * 1.5f / 5f) * Time.deltaTime); // 데이터 값이 너무 높아서 추후 수정
-        UpdateFacing(dir);
+        TrySwim( dir * ( _owner.Data.moveSpeed * 1.5f / 5f ) * Time.deltaTime );
     }
 
-    private void Move(Vector3 displacement)
+    private bool TrySwimAround( Vector3 direction, Vector3 vertical, float distance )
     {
-        Vector3 position = transform.position + displacement;
-        if (_depthCalculator != null)
-            position.y = Mathf.Min(position.y, _depthCalculator.SurfaceY);
+        if( vertical.y > 0f && _depthCalculator != null && transform.position.y >= _depthCalculator.SurfaceY )
+            return false;
 
-        transform.position = position;
+        return TrySwim( ( direction + vertical ).normalized * distance, ObstacleLookAhead ) ||
+            TrySwim( vertical * distance, ObstacleLookAhead );
+    }
+
+    private bool TrySwim( Vector3 displacement, float lookAhead = 0f )
+    {
+        if( displacement.sqrMagnitude <= Mathf.Epsilon )
+            return false;
+
+        float separation = GetVerticalSeparation();
+        if( !Mathf.Approximately( separation, 0f ) )
+        {
+            Vector3 offset = Vector3.up * ( separation * displacement.magnitude );
+            if( TryMove( displacement + offset, lookAhead ) )
+                return true;
+        }
+
+        return TryMove( displacement, lookAhead );
+    }
+
+    private bool TryMove( Vector3 displacement, float lookAhead )
+    {
+        if( _depthCalculator != null )
+            displacement.y = Mathf.Min( displacement.y, _depthCalculator.SurfaceY - transform.position.y );
+
+        if( displacement.sqrMagnitude <= Mathf.Epsilon ||
+            IsBlocked( displacement + displacement.normalized * lookAhead ) )
+            return false;
+
+        transform.position += displacement;
+        UpdateFacing( displacement );
+        return true;
+    }
+
+    private float GetVerticalSeparation()
+    {
+        Rigidbody2D body = _owner.Rb;
+        if( body == null || _fishFilter.layerMask.value == 0 )
+            return 0f;
+
+        Vector2 position = transform.position;
+        float closestDistance = SeparationRadius;
+        float separation = 0f;
+        int count = Physics2D.OverlapCircle( position, SeparationRadius, _fishFilter, _nearbyFish );
+        for( int i = 0; i < count; i++ )
+        {
+            Rigidbody2D other = _nearbyFish[ i ].attachedRigidbody;
+            if( other == null || other == body )
+                continue;
+
+            Vector2 difference = position - (Vector2)other.transform.position;
+            float distance = difference.magnitude;
+            if( distance >= closestDistance )
+                continue;
+
+            closestDistance = distance;
+            float side = Mathf.Abs( difference.y ) > 0.04f
+                ? Mathf.Sign( difference.y )
+                : ( body.GetInstanceID() < other.GetInstanceID() ? -1f : 1f );
+            separation = side * ( 1f - distance / SeparationRadius );
+        }
+
+        return separation;
+    }
+
+    private bool IsBlocked( Vector2 displacement )
+    {
+        float distance = displacement.magnitude;
+        return _obstacleLayers.value != 0 && distance > Mathf.Epsilon &&
+            Physics2D.CircleCast( transform.position, ObstacleRadius, displacement / distance, distance, _obstacleLayers.value ).collider != null;
     }
 
     private void Attack()
